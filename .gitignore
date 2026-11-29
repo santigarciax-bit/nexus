@@ -1,0 +1,8 @@
+app/models/
+build/
+dist/
+*.pem
+nexus-key.txt
+auth.json
+phone-access.flag
+__pycache__/

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0b1016"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<link rel="icon" type="image/png" href="/icon-192.png"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<meta name="mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Nexus"/>
+<title>N.E.X.U.S</title>
+<style>
+:root{--bg:#080b11;--card:#0d1219;--fg:#eaf0f3;--muted:#8a96a6;--border:#1e2630;--input:#1e2630;--sec:#1b2230;--primary:hsl(172 82% 48%);--pfg:#07090f;--radius:.85rem;
+--display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--body:Inter,ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+html.light{--bg:#f4f6f8;--card:#fff;--fg:#10151c;--muted:#5d6877;--border:#d9dfe6;--input:#d9dfe6;--sec:#e8ecf0;--pfg:#fff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);height:100vh;overflow:hidden;
+background-image:radial-gradient(ellipse at 50% -10%,color-mix(in srgb,var(--primary) 12%,transparent),transparent 55%)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+#app{height:100vh;display:flex}
+.hidden{display:none!important}
+/* auth */
+.auth{margin:auto;width:min(400px,92vw);text-align:center}
+.auth .logo{width:44px;height:44px;border-radius:12px;background:var(--primary);color:var(--pfg);display:grid;place-items:center;margin:0 auto 18px;font-size:20px}
+.auth h1{font-family:var(--display);font-size:26px;margin-bottom:6px}
+.auth p.sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;text-align:left}
+.btn-o{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:14px;font-weight:600;background:transparent}
+.btn-o:hover{background:var(--sec)}
+.btn-o.social{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
+.dlg{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;width:min(460px,100%);max-height:90vh;overflow:auto;text-align:left}
+.dlg h3{font-family:var(--display);font-size:20px;margin-bottom:8px}
+.dlg p,.dlg li{color:var(--muted);font-size:13.5px;line-height:1.55}
+.dlg ol{margin:10px 0 4px 18px}
+.dlg .code{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;word-break:break-all;margin:6px 0;color:var(--fg)}
+.dlg .bigcode{font-family:var(--mono);font-size:34px;letter-spacing:.2em;text-align:center;color:var(--primary);margin:14px 0}
+.dlg textarea.f{min-height:90px;resize:vertical;font-family:var(--mono);font-size:12px}
+.dlg .row2{display:flex;gap:8px;margin-top:16px}
+.dlg .row2 button{flex:1}
+.or{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.15em;margin:16px 0;display:flex;align-items:center;gap:10px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--border)}
+label{display:block;font-size:12px;font-weight:600;margin:12px 0 6px}
+input.f{width:100%;background:var(--bg);border:1px solid var(--input);border-radius:10px;padding:10px 12px;color:var(--fg);font:inherit;font-size:14px;outline:none}
+input.f:focus{border-color:var(--primary)}
+.btn-p{width:100%;background:var(--primary);color:var(--pfg);border-radius:10px;padding:11px;font-weight:700;margin-top:18px}
+.err{color:#ef4444;font-size:12px;margin-top:10px;min-height:14px}
+.auth .alt{margin-top:18px;font-size:13px;color:var(--muted)}
+.auth .alt a{color:var(--primary);font-weight:600;cursor:pointer}
+/* shell */
+#side{width:270px;background:hsl(224 30% 6%);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px;gap:8px;transition:margin .2s}
+html.light #side{background:#fff}
+#side.closed{margin-left:-270px}
+.sbtn{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:10px;font-size:14px;color:var(--fg)}
+.sbtn:hover,.sbtn.on{background:var(--sec)}
+#chatlist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px}
+#chatlist .sbtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#chatlist .sbtn.on{color:var(--fg)}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+header.top{display:flex;align-items:center;gap:14px;padding:16px 24px}
+header.top .brand{font-family:var(--mono);font-weight:700;letter-spacing:.3em;font-size:13px}
+header.top .sp{flex:1}
+.ib{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--muted);font-size:17px}
+.ib:hover{background:var(--sec);color:var(--fg)}
+.tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+select.model{background:var(--sec);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-family:var(--mono);font-size:11px}
+#scroll{flex:1;overflow:auto;padding:0 24px}
+.col{max-width:760px;margin:0 auto}
+.hero{text-align:center;padding-top:40px}
+.orb{width:190px;height:190px;margin:0 auto 24px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;position:relative}
+.orb:before{content:"";position:absolute;inset:18px;border-radius:50%;border:1px solid color-mix(in srgb,var(--primary) 35%,transparent);border-top-color:var(--primary);animation:spin 6s linear infinite}
+.orb i{width:80px;height:34px;border:2px solid var(--primary);border-radius:50%;display:grid;place-items:center}
+.orb i b{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8fe,var(--primary) 60%,#067)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero h2{font-family:var(--display);font-size:40px;margin-bottom:12px}
+.hero p{color:var(--muted);max-width:440px;margin:0 auto 28px;line-height:1.55}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;text-align:left;padding-bottom:20px}
+.cards button{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px 14px;text-align:left;font-size:13px;line-height:1.4}
+.cards button:hover{border-color:var(--primary)}
+.cards small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--primary);margin-bottom:5px}
+.msg{padding:16px 0;line-height:1.65;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.msg .who{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:6px}
+.msg.ai .who{color:var(--primary)}
+.msg.user .body{background:var(--sec);border-radius:14px;padding:10px 14px;display:inline-block}
+.msg pre{background:#05070b;border:1px solid var(--border);border-radius:10px;padding:12px;margin:8px 0;overflow:auto;font-family:var(--mono);font-size:12.5px;white-space:pre;color:#dfe8ef}
+footer.in{border-top:1px solid var(--border);padding:16px 24px 10px}
+.box{max-width:760px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;border:1px solid var(--border);border-radius:28px;padding:8px 10px 8px 18px;background:var(--card)}
+.box textarea{flex:1;background:none;border:0;outline:0;color:var(--fg);font:inherit;font-size:15px;resize:none;max-height:160px;padding:9px 0}
+.send{width:38px;height:38px;border-radius:50%;background:var(--sec);display:grid;place-items:center;font-size:17px}
+.send.go{background:var(--primary);color:var(--pfg)}
+.art{margin:10px 0;display:inline-block}.art img{max-width:100%;width:520px;border-radius:12px;border:1px solid var(--border);background:#fff;display:block}.art a{font-size:12px;color:var(--primary);display:inline-block;margin-top:6px}
+@media(max-width:720px){
+ #side{position:fixed;left:0;top:0;bottom:0;z-index:30;width:270px;box-shadow:0 0 40px rgba(0,0,0,.6)}
+ #side.closed{margin-left:-290px;box-shadow:none}
+ header.top{padding:12px 12px;gap:8px}header.top .brand{letter-spacing:.2em}
+ select.model{max-width:110px}
+ #scroll{padding:0 14px}footer.in{padding:10px 12px 6px}.hint{display:none}
+ .hero{padding-top:14px}.hero h2{font-size:32px}.orb{width:130px;height:130px;margin-bottom:16px}
+ .box textarea{font-size:16px}.page{padding:6px 14px 50px}
+}
+.hint{text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--muted);margin-top:10px}
+/* pages */
+.page{max-width:680px;margin:0 auto;padding:10px 24px 60px;overflow:auto;height:100%}
+.page h1{font-family:var(--mono);letter-spacing:.25em;font-size:13px;display:flex;align-items:center;gap:14px;margin:12px 0 22px}
+.sec{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px}
+.sec h3{font-family:var(--display);font-size:17px;margin-bottom:4px}
+.sec .d{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.opt{border:1px solid var(--border);border-radius:10px;padding:10px 16px;font-size:14px;flex:1;min-width:120px;text-align:left}
+.opt.on{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.dots{display:flex;gap:12px;margin-top:6px}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid transparent;outline:0}
+.dot.on{border-color:var(--fg)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 0}
+.tg{width:44px;height:25px;border-radius:99px;background:var(--sec);position:relative;flex:none}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.15s}
+.tg.on{background:var(--primary)}.tg.on:after{left:22px}
+.code{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;word-break:break-all;margin:6px 0 12px}
+.steps li{margin:0 0 8px 20px;font-size:14px;line-height:1.5;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const ACCENTS={teal:"hsl(172 82% 48%)",blue:"hsl(205 90% 58%)",purple:"hsl(264 60% 68%)",amber:"hsl(43 80% 62%)",pink:"hsl(340 70% 62%)",green:"hsl(145 60% 52%)"};
+const PROMPTS=[["EXPLAIN","Explain how neural networks actually learn, in plain English."],["WRITE","Write a firm but friendly email chasing an overdue invoice from a client."],["PLAN","Plan a focused 7-day launch plan for a small product."],["DECIDE","I'm choosing between two job offers. What should I weigh up?"],["DRAW","Draw me a moody neon-lit London street at night, rain on the pavement."],["CODE","Write a Python script that renames every photo in a folder by date."]];
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+let S={user:LS.get("nx_session",null),chats:LS.get("nx_chats",[]),cur:null,busy:false,abort:null,settings:LS.get("nx_settings",{theme:"dark",accent:"teal",speak:false,rate:1,wake:false}),models:[],model:LS.get("nx_model","")};
+const esc=t=>t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function applyTheme(){document.documentElement.className=S.settings.theme;document.documentElement.style.setProperty("--primary",ACCENTS[S.settings.accent])}
+function route(){return location.hash.replace("#/","")||"home"}
+function go(r){location.hash="#/"+r}
+window.onhashchange=render;
+/* ---------- auth (local only) ---------- */
+function authView(kind){
+ const reg=kind==="register";
+ return `<div class="auth"><div class="logo">⇥</div><h1>${reg?"Create your account":"Welcome back"}</h1><p class="sub">${reg?"Sign up to get started":"Log in to your account"}</p>
+ <div class="panel">
+ <button class="btn-o social" onclick="oauth('google')"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+ <button class="btn-o social" onclick="oauth('apple')"><svg width="16" height="18" viewBox="0 0 384 512" fill="currentColor"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>Continue with Apple</button>
+ <button class="btn-o social" onclick="oauth('github')"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Continue with GitHub</button>
+ <button class="btn-o" style="margin-top:8px;color:var(--muted)" onclick="guest()">Continue as guest</button><div class="or">OR</div>
+ <label>Email</label><input class="f" id="em" type="email" placeholder="you@example.com"/>
+ <label>Password</label><input class="f" id="pw" type="password" placeholder="••••••••"/>
+ ${reg?'<label>Confirm Password</label><input class="f" id="pw2" type="password" placeholder="••••••••"/>':""}
+ <div class="err" id="err"></div>
+ <button class="btn-p" onclick="${reg?"doReg()":"doLogin()"}">${reg?"Create account":"Log in"}</button></div>
+ <div class="alt">${reg?'Already have an account? <a onclick="go(\'login\')">Log in</a>':'Don\'t have an account? <a onclick="go(\'register\')">Create one</a>'}</div></div>`}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function guest(){S.user={email:"guest"};LS.set("nx_session",S.user);go("home")}
+async function doReg(){const e=$("#em").value.trim().toLowerCase(),p=$("#pw").value;
+ if(!/^\S+@\S+\.\S+$/.test(e))return $("#err").textContent="Enter a valid email.";
+ if(p.length<6)return $("#err").textContent="Password must be at least 6 characters.";
+ if(p!==$("#pw2").value)return $("#err").textContent="Passwords do not match.";
+ const u=LS.get("nx_users",{});if(u[e])return $("#err").textContent="Account already exists.";
+ u[e]=await sha(p);LS.set("nx_users",u);S.user={email:e};LS.set("nx_session",S.user);go("home")}
+async function doLogin(){const e=$("#em").value.trim().toLowerCase(),u=LS.get("nx_users",{});
+ if(!u[e]||u[e]!==await sha($("#pw").value))return $("#err").textContent="Invalid email or password.";
+ S.user={email:e};LS.set("nx_session",S.user);go("home")}
+function logout(){S.user=null;localStorage.removeItem("nx_session");go("login")}
+
+/* ---------- social sign-in (Google / Apple / GitHub) ---------- */
+const PROV={google:"Google",apple:"Apple",github:"GitHub"};
+const SETUP={
+ github:{fields:[["client_id","Client ID","Ov23li…"]],steps:['Open <b>github.com/settings/developers</b> → <b>New OAuth App</b>.','Name it Nexus; set Homepage URL and Callback URL to <b>http://127.0.0.1:8765</b>.','After creating it, tick <b>Enable Device Flow</b>, then copy the <b>Client ID</b>.']},
+ google:{fields:[["client_id","Client ID","123…apps.googleusercontent.com"],["client_secret","Client secret","GOCSPX-…"]],steps:['Open <b>console.cloud.google.com</b> → APIs &amp; Services → <b>Credentials</b> → Create credentials → <b>OAuth client ID</b>.','Application type: <b>Web application</b>.','Add this Authorised redirect URI: <div class="code">http://127.0.0.1:8765/auth/google/callback</div>','Copy the Client ID and Client secret here.']},
+ apple:{fields:[["client_id","Services ID","com.example.nexus"],["team_id","Team ID","ABCDE12345"],["key_id","Key ID","XYZ123ABCD"],["redirect_uri","HTTPS redirect URL","https://your-domain.com/auth/apple/callback"],["private_key","Private key (.p8 contents)","-----BEGIN PRIVATE KEY-----…",1]],steps:['Needs a paid <b>Apple Developer</b> account. Create a <b>Services ID</b> with “Sign in with Apple” enabled, and a <b>Key</b> (download the .p8).','Apple only allows <b>https</b> redirect URLs, never localhost. Point an https address at this PC (for example a tunnel) so it forwards to <div class="code">http://127.0.0.1:8765/auth/apple/callback</div>','Paste the details below.']}};
+function dlg(html){closeDlg();const o=document.createElement("div");o.className="ovl";o.id="ovl";o.onclick=e=>{if(e.target===o)closeDlg()};o.innerHTML=`<div class="dlg">${html}</div>`;document.body.appendChild(o)}
+function closeDlg(){document.getElementById("ovl")?.remove();window._oauthAbort=true}
+function setupDialog(p,msg){const c=SETUP[p];
+ dlg(`<h3>Set up ${PROV[p]} sign-in</h3><p>${msg||`${PROV[p]} sign-in needs a one-time setup. It is stored only on this PC.`}</p><ol>${c.steps.map(x=>`<li>${x}</li>`).join("")}</ol>
+ ${c.fields.map(f=>`<label>${f[1]}</label>${f[3]?`<textarea class="f" id="cf_${f[0]}" placeholder="${f[2]}"></textarea>`:`<input class="f" id="cf_${f[0]}" placeholder="${f[2]}"/>`}`).join("")}
+ <div class="err" id="cerr"></div><div class="row2"><button class="btn-o" onclick="closeDlg()">Cancel</button><button class="btn-p" style="margin:0" onclick="saveSetup('${p}')">Save &amp; sign in</button></div>`)}
+async function saveSetup(p){const values={};for(const f of SETUP[p].fields)values[f[0]]=document.getElementById("cf_"+f[0]).value;
+ if(!values.client_id?.trim())return $("#cerr").textContent="Please fill in the required fields.";
+ await fetch("/auth/config",{method:"POST",body:JSON.stringify({provider:p,values})});closeDlg();oauth(p)}
+function finishLogin(u){closeDlg();S.user={email:u.email||u.name||PROV[u.provider]+" user",name:u.name,provider:u.provider};LS.set("nx_session",S.user);go("home")}
+async function oauth(p){
+ let cfg;try{cfg=await(await fetch("/auth/providers")).json()}catch{return alert("Sign-in needs the Nexus app (Nexus.exe) to be running.")}
+ if(!cfg[p])return setupDialog(p);
+ window._oauthAbort=false;
+ const r=await(await fetch(`/auth/${p}/start`,{method:"POST"})).json();
+ if(r.error)return setupDialog(p,"Sign-in could not start: "+r.error+". Check the details and try again.");
+ if(p==="github"){
+  dlg(`<h3>Sign in with GitHub</h3><p>Enter this code on the GitHub page that just opened:</p><div class="bigcode">${r.user_code}</div><p>Waiting for you to approve…</p><div class="row2"><button class="btn-o" onclick="closeDlg()">Cancel</button><button class="btn-p" style="margin:0" onclick="window.open('${r.verification_uri}','_blank')">Open GitHub</button></div>`);
+  window._oauthAbort=false;window.open(r.verification_uri,"_blank");navigator.clipboard?.writeText(r.user_code).catch(()=>{});
+  const end=Date.now()+15*60000;
+  while(!window._oauthAbort&&Date.now()<end){await new Promise(x=>setTimeout(x,(r.interval||5)*1000+500));if(window._oauthAbort)return;
+   const d=await(await fetch("/auth/github/poll",{method:"POST",body:JSON.stringify({device_code:r.device_code})})).json();
+   if(d.done)return finishLogin(d.user);if(d.error)return dlg(`<h3>Sign-in failed</h3><p>${esc(d.error)}</p><div class="row2"><button class="btn-o" onclick="closeDlg()">Close</button></div>`)}
+  return}
+ window.open(r.url,"_blank","width=520,height=700");
+ dlg(`<h3>Sign in with ${PROV[p]}</h3><p>Finish signing in in the window that opened. This page continues automatically.</p><div class="row2"><button class="btn-o" onclick="closeDlg()">Cancel</button></div>`);window._oauthAbort=false;
+ const end=Date.now()+10*60000;
+ while(!window._oauthAbort&&Date.now()<end){await new Promise(x=>setTimeout(x,1500));if(window._oauthAbort)return;
+  const d=await(await fetch("/auth/poll?state="+encodeURIComponent(r.state))).json();
+  if(d.done)return finishLogin(d.user);if(d.error&&d.error!=="expired")return dlg(`<h3>Sign-in failed</h3><p>${esc(d.error)}</p><div class="row2"><button class="btn-o" onclick="closeDlg()">Close</button></div>`)}
+}
+/* ---------- chats ---------- */
+const save=()=>LS.set("nx_chats",S.chats);
+const curChat=()=>S.chats.find(c=>c.id===S.cur);
+function newChat(){S.cur=null;go("home");render()}
+function openChat(id){S.cur=id;go("home");render()}
+function greeting(){const h=new Date().getHours();return h<12?"Good morning.":h<18?"Good afternoon.":"Good evening."}
+function fmt(t){return t.split("```").map((p,i)=>{if(!(i%2))return esc(p);
+ const lang=(p.match(/^[^\n]*/)||[""])[0].trim().toLowerCase(),code=p.replace(/^[^\n]*\n/,"");
+ if(lang==="svg"&&/<\/svg>/i.test(code)){/* <img> never runs scripts, so model SVG is safe to show */
+  return `<div class="art"><img alt="Nexus drawing" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(code.trim())}"/><a download="nexus-drawing.svg" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(code.trim())}">Save SVG</a></div>`}
+ return `<pre>${esc(code)}</pre>`}).join("")}
+/* ---------- voice: speech out ---------- */
+const VOICES={"gb-m":["en-GB",/male|david|george|daniel|ryan|thomas/i,/female/i],"gb-f":["en-GB",/female|hazel|susan|libby|sonia|serena/i],"us-m":["en-US",/male|david|mark|guy|james|alex/i,/female/i],"us-f":["en-US",/female|zira|jenny|aria|samantha|allison/i]};
+function pickVoice(){const [lang,yes,no]=VOICES[S.settings.voice||"gb-m"],all=speechSynthesis.getVoices().filter(v=>v.lang.replace("_","-")===lang);
+ return all.find(v=>yes.test(v.name)&&!(no&&no.test(v.name)))||all[0]||null}
+let audioEl=null;
+function stopSpeaking(){if(audioEl){audioEl.pause();audioEl=null}if(window.speechSynthesis)speechSynthesis.cancel();S.speaking=false}
+function deviceSpeak(clean,done){if(!window.speechSynthesis)return done();speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(clean);u.rate=S.settings.rate;const v=pickVoice();if(v)u.voice=v;u.onend=u.onerror=done;speechSynthesis.speak(u)}
+async function speak(text){
+ const clean=text.replace(/```[\s\S]*?```/g,"").trim();if(!clean)return;
+ stopSpeaking();S.speaking=true;wakeStop();
+ const done=()=>{S.speaking=false;audioEl=null;if(S.settings.wake)wakeStart()};
+ if(S.settings.device){return deviceSpeak(clean,done)}
+ try{const r=await fetch("/tts?voice="+(S.settings.voice||"gb-m"),{method:"POST",body:JSON.stringify({text:clean})});
+  if(!r.ok)throw 0;const url=URL.createObjectURL(await r.blob());audioEl=new Audio(url);audioEl.playbackRate=S.settings.rate;
+  audioEl.onended=audioEl.onerror=()=>{URL.revokeObjectURL(url);done()};await audioEl.play()}
+ catch{deviceSpeak(clean,done)}}
+/* ---------- voice: speech in (offline Whisper on this PC) ---------- */
+let mic=null,dictating=false,wakeOn=false,wakeGen=0;
+async function getMic(){if(mic&&mic.stream.active)return mic;
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+ const ctx=new AudioContext({sampleRate:16000}),src=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(4096,1,1);
+ mic={stream,ctx,src,node,sink:null};src.connect(node);node.connect(ctx.destination);return mic}
+function toWav(f32,rate=16000){const b=new ArrayBuffer(44+f32.length*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,"RIFF");v.setUint32(4,36+f32.length*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,f32.length*2,true);
+ f32.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Blob([b],{type:"audio/wav"})}
+/* record until the speaker stops (silence), or maxMs; resolves null if nobody spoke */
+async function listen({maxMs=15000,waitMs=6000,silenceMs=1200,cancel=()=>false}){
+ const m=await getMic(),chunks=[];let spoke=false,quiet=0,t0=Date.now(),ended;
+ const p=new Promise(r=>ended=r);
+ m.node.onaudioprocess=e=>{const d=new Float32Array(e.inputBuffer.getChannelData(0));let sum=0;for(const x of d)sum+=x*x;const rms=Math.sqrt(sum/d.length),ms=d.length/16000*1000;
+  if(rms>0.015){spoke=true;quiet=0}else if(spoke)quiet+=ms;
+  if(spoke||chunks.length<2)chunks.push(d);else{chunks.length&&0}
+  const el=Date.now()-t0;if(cancel()||(spoke&&quiet>=silenceMs)||el>maxMs||(!spoke&&el>waitMs))ended()};
+ await p;m.node.onaudioprocess=null;if(!spoke)return null;
+ const n=chunks.reduce((a,c)=>a+c.length,0),out=new Float32Array(n);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out}
+async function stt(f32){const r=await fetch("/stt",{method:"POST",body:toWav(f32)});return(await r.json()).text||""}
+function micBtn(on){const b=$("#micb");if(b){b.style.background=on?"#ef4444":"";b.style.color=on?"#fff":""}const t=$("#ta");if(t)t.placeholder=on?"Listening…":"Ask me anything..."}
+async function dictate(autoSend){
+ if(dictating){dictating=false;return}
+ wakeStop();dictating=true;micBtn(true);
+ try{const a=await listen({cancel:()=>!dictating});micBtn(false);
+  if(a){const t=$("#ta");if(t)t.placeholder="Transcribing…";const text=await stt(a);if(t){t.value=text;t.placeholder="Ask me anything..."}dictating=false;if(autoSend&&text.trim())return send()}}
+ catch(e){micBtn(false);alert("Microphone unavailable: "+(e.message||e))}
+ dictating=false;micBtn(false);if(S.settings.wake)wakeStart()}
+async function wakeStart(){
+ if(wakeOn||dictating||S.speaking||S.busy||!S.user||route().split("?")[0]!=="home"||!S.settings.wake)return;
+ wakeOn=true;const gen=++wakeGen;
+ try{while(wakeGen===gen&&S.settings.wake&&!dictating&&!S.speaking&&!S.busy){
+   const a=await listen({maxMs:4000,waitMs:1500,silenceMs:600,cancel:()=>wakeGen!==gen});
+   if(wakeGen!==gen)break;
+   if(a){const raw=await stt(a),m=raw.match(/\b(nexus|nexis|nex us|next us)\b[\s,.:;!?-]*/i);
+    if(wakeGen===gen&&m){wakeOn=false;wakeGen++;
+     const rest=raw.slice(m.index+m[0].length).trim();   /* "Nexus, what's the weather" said in one breath */
+     if(rest.split(/\s+/).filter(Boolean).length>=2){const t=$("#ta");if(t)t.value=rest;return send()}
+     return dictate(true)}}}}
+ catch{S.settings.wake=false;LS.set("nx_settings",S.settings)}
+ wakeOn=false}
+function wakeStop(){wakeGen++;wakeOn=false}
+async function loadModels(){try{const r=await fetch("/api/tags");S.models=(await r.json()).models.map(m=>m.name);if(!S.model||!S.models.includes(S.model))S.model=S.models.find(m=>m.includes("qwen2.5:1.5b"))||S.models[0]||""}catch{S.models=[]}
+ const sel=$("#model");if(sel){sel.innerHTML=S.models.map(m=>`<option ${m===S.model?"selected":""}>${m}</option>`).join("")||"<option>no model</option>"}}
+async function send(text){
+ text=(text??$("#ta").value).trim();if(!text)return;
+ if(S.busy){S.abort?.abort();return}
+ if(!S.model)return alert("No model found. Run: ollama pull qwen2.5:1.5b");
+ let c=curChat();if(!c){c={id:crypto.randomUUID(),title:text.slice(0,32),messages:[]};S.chats.unshift(c);S.cur=c.id}
+ c.messages.push({role:"user",content:text});const ai={role:"assistant",content:""};c.messages.push(ai);save();render();
+ S.busy=true;S.abort=new AbortController();updateSend();
+ try{const r=await fetch("/api/chat",{method:"POST",signal:S.abort.signal,body:JSON.stringify({model:S.model,stream:true,messages:[{role:"system",content:"You are Nexus, a helpful, concise and friendly personal AI assistant. "+(/^\s*(please\s+)?(draw|paint|sketch|illustrate|design|create an? (image|picture|logo|icon))\b/i.test(text)?"The user wants a picture. Reply with ONE short sentence, then the drawing as a complete, self-contained SVG (with viewBox, no scripts, no external links) inside a ```svg code block. Use rich colours, gradients and detail.":"")},...c.messages.slice(0,-1)]})});
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split("\n");buf=lines.pop();
+   for(const l of lines){if(!l.trim())continue;const d=JSON.parse(l);if(d.message?.content){ai.content+=d.message.content;paintLast(ai.content)}}}
+ }catch(e){if(e.name!=="AbortError"){ai.content+="\n[Error: "+e.message+"]";paintLast(ai.content)}}
+ S.busy=false;save();updateSend();
+ if(S.settings.speak&&ai.content)speak(ai.content);else if(S.settings.wake)wakeStart();}
+function paintLast(t){const els=document.querySelectorAll(".msg.ai .body");const el=els[els.length-1];if(el){el.innerHTML=fmt(t);$("#scroll").scrollTop=1e9}}
+function updateSend(){const b=$("#sendb");if(b){b.className="send"+(S.busy?" go":"");b.textContent=S.busy?"■":"↑"}}
+/* ---------- views ---------- */
+function shell(inner,title){return `<aside id="side"><button class="sbtn" onclick="newChat()">＋ New chat</button><div id="chatlist">${S.chats.map(c=>`<button class="sbtn ${c.id===S.cur?"on":""}" onclick="openChat('${c.id}')">${esc(c.title)}</button>`).join("")}</div>
+ <button class="sbtn" onclick="go('settings')">⚙ Settings</button><button class="sbtn" onclick="go('tutorial')">📖 Tutorial</button><button class="sbtn" onclick="delAll()">🗑 Clear chats</button><button class="sbtn" onclick="logout()">⎋ Log out (${esc(S.user.name||S.user.email)})</button></aside>
+ <div id="main">${inner}</div>`}
+function delAll(){if(confirm("Delete all chats?")){S.chats=[];S.cur=null;save();render()}}
+function homeView(){const c=curChat();
+ const body=c?`<div class="col">${c.messages.map(m=>`<div class="msg ${m.role==="user"?"user":"ai"}"><div class="who">${m.role==="user"?"YOU":"NEXUS"}</div><div class="body">${fmt(m.content)}</div></div>`).join("")}</div>`
+ :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>${greeting()}</h2><p>I am Nexus, your personal AI assistant. Ask me anything — I'll explain it, write it, draw it, code it or talk it through with you.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`;
+ return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">NEXUS</span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select><button class="ib" title="Tutorial" onclick="go('tutorial')">📖</button><button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
+ <div id="scroll">${body}</div><footer class="in"><div class="box"><textarea id="ta" rows="1" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">ENTER TO SEND · SHIFT + ENTER FOR A NEW LINE</div></footer>`}
+function settingsView(){const s=S.settings;
+ return `<div class="page"><h1><button class="ib" onclick="go('home')">←</button>SETTINGS</h1>
+ <div class="sec"><h3>Appearance</h3><div class="d">Pick how Nexus looks on this account.</div><div class="row"><button class="opt ${s.theme==="dark"?"on":""}" onclick="set('theme','dark')">🌙 Dark</button><button class="opt ${s.theme==="light"?"on":""}" onclick="set('theme','light')">☀ Light</button></div>
+ <div class="tag" style="margin:16px 0 4px">ACCENT COLOR</div><div class="dots">${Object.entries(ACCENTS).map(([k,v])=>`<button class="dot ${s.accent===k?"on":""}" style="background:${v}" onclick="set('accent','${k}')"></button>`).join("")}</div></div>
+ <div class="sec"><h3>Voice &amp; speech</h3><div class="d">Natural voices run offline on this PC. No internet, no credits.</div>
+ <div class="sw"><div><b>Speak every reply</b><div class="d" style="margin:0">Nexus reads each answer aloud as soon as it arrives.</div></div><button class="tg ${s.speak?"on":""}" onclick="set('speak',!S.settings.speak)"></button></div>
+ <div class="tag" style="margin:14px 0 6px">VOICE STYLE</div><div class="row">${[["gb-m","British · Male","EN GB"],["gb-f","British · Female","EN GB"],["us-m","American · Male","EN US"],["us-f","American · Female","EN US"]].map(v=>`<button class="opt ${(s.voice||"gb-m")===v[0]?"on":""}" onclick="set('voice','${v[0]}');speak('Hello, I am Nexus.')">${v[1]}<div class="tag">${v[2]}</div></button>`).join("")}</div>
+ <div class="sw" style="margin-top:8px"><div><b>Use a device voice instead</b><div class="d" style="margin:0">Uses your system voices. May sound less natural.</div></div><button class="tg ${s.device?"on":""}" onclick="set('device',!S.settings.device)"></button></div>
+ <div style="margin-top:12px"><b>Speaking rate</b> <span class="tag">${s.rate.toFixed(2)}×</span><br><input type="range" min="0.5" max="2" step="0.05" value="${s.rate}" style="width:100%;margin-top:8px" oninput="S.settings.rate=+this.value;LS.set('nx_settings',S.settings)" onchange="render()"/></div></div>
+ <div class="sec"><h3>Wake word</h3><div class="d">Say “Nexus” and I'll start listening, so you never have to reach for the screen.</div>
+ <div class="sw"><div><b>Listen for “Nexus”</b><div class="d" style="margin:0">The microphone stays open while Nexus is on screen, and speech is only processed on this PC. It goes quiet while I'm speaking and while you're dictating.</div></div><button class="tg ${s.wake?"on":""}" onclick="set('wake',!S.settings.wake)"></button></div>
+ <div class="d" style="margin:8px 0 0">Runs fully offline on this PC (Whisper). Works while Nexus is open in a tab.</div></div>
+ <div class="sec"><h3>Phone &amp; assistants</h3><div class="d">Install Nexus on your phone, then reach it hands-free through Siri or Google Assistant.</div><button class="opt" onclick="go('tutorial')">Step-by-step tutorial →</button></div></div>`}
+async function loadPhoneInfo(){const box=$("#phoneinfo");if(!box)return;
+ let i;try{i=await(await fetch("/lan-info")).json()}catch{box.innerHTML='<div class="d">Open this page on the computer that runs Nexus to set up phone access.</div>';return}
+ const ip=i.ips[0]||"YOUR-PC-IP",link=`https://${ip}:${i.tlsPort}/?key=${i.key}`;
+ box.innerHTML=i.lan
+  ?`<div class="d">Phone access is <b>on</b>. On your phone (same Wi-Fi) open this private link once:</div><div class="code" id="pairlink">${link}</div>
+    <button class="opt" onclick="navigator.clipboard.writeText($('#pairlink').textContent)">Copy link</button>
+    <div class="d" style="margin-top:10px">Your phone will warn that the connection isn't private, because Nexus makes its own certificate. Choose <b>Advanced → Proceed</b> (this is needed for the microphone). Then use the browser menu → <b>Add to Home screen</b> / <b>Install app</b>. Keep this link private: it lets a phone use your Nexus.</div>`
+  :`<div class="d">Phone access is <b>off</b>. Turn it on, then restart Nexus.</div><button class="opt" onclick="setPhone(true)">Turn on phone access</button>`}
+async function setPhone(on){await fetch("/lan-setting",{method:"POST",body:JSON.stringify({enabled:on})});
+ $("#phoneinfo").innerHTML='<div class="d">Saved. <b>Quit and reopen Nexus</b>, then come back to this page for your phone link. Windows may ask to allow Nexus through the firewall — choose <b>Private networks</b>.</div>'}
+function tutorialView(){const base=location.origin;
+ return `<div class="page"><h1><button class="ib" onclick="go('home')">←</button>TUTORIAL</h1>
+ <div class="sec"><h3>Use Nexus on Android, iPhone or tablets</h3><div class="d">Your phone becomes a screen for Nexus running on your computer. Chats, voice and AI stay on your own PC.</div><div id="phoneinfo"><div class="d">Loading…</div></div></div>
+ <div class="sec"><h3>Reach Nexus from Siri &amp; Gemini</h3><div class="d">Copy the link you need and follow the steps for your phone.</div>
+ <b>Hands-free link</b><div class="code">${base}/#/home?voice=1</div><b>Answer-a-question link</b><div class="code">${base}/#/home?voice=1&amp;ask=</div></div>
+ <div class="sec"><h3>Siri (iPhone &amp; iPad)</h3><ol class="steps"><li>Tap + in Shortcuts.</li><li>Add Dictate Text.</li><li>Add URL Encode, then Open URLs with the link above.</li><li>Choose Add to Siri as “Ask Nexus”.</li><li>Say “Hey Siri, Ask Nexus”.</li></ol></div>
+ <div class="sec"><h3>Gemini &amp; Google Assistant</h3><ol class="steps"><li>Open Google Home → Automations.</li><li>When you say “Talk to Nexus”, open the Nexus link.</li><li>Say “Hey Google, Talk to Nexus”.</li></ol></div>
+ <div class="sec"><h3>Runs in the background</h3><div class="d">This version never opens Nexus or Safari: the shortcut asks Nexus directly and Siri reads the answer out loud. Start Nexus with <b>Start Nexus for Phone.bat</b> so your phone can reach it, and use your PC's local IP address instead of 127.0.0.1.</div>
+ <ol class="steps"><li>Add a Dictate Text action.</li><li>Add Get Contents of URL: the address below, method POST, one header <b>x-nexus-key</b> holding your key, and a JSON field <b>q</b> set to Dictated Text.</li><li>Add Get Dictionary Value, key <b>reply</b>, from Contents of URL.</li><li>Add Speak Text with that value.</li><li>Add it to Siri as "Ask Nexus" and turn off Show When Run.</li></ol>
+ <b>Address</b><div class="code">http://YOUR-PC-IP:8765/functions/nexusAsk</div><b>Your key</b><div class="code" id="nxkey">loading…</div><div class="d">Keep this private — anyone with it can ask Nexus questions.</div>
+ <button class="opt" onclick="navigator.clipboard.writeText($('#nxkey').textContent)">Copy key</button></div>`}
+function set(k,v){S.settings[k]=v;LS.set("nx_settings",S.settings);applyTheme();render()}
+function render(){
+ applyTheme();let r=route().split("?")[0];
+ if(!S.user&&!["login","register"].includes(r)){return go("login")}
+ if(S.user&&["login","register"].includes(r))return go("home");
+ const app=$("#app");
+ if(r==="login")app.innerHTML=authView("login");
+ else if(r==="register")app.innerHTML=authView("register");
+ else{app.innerHTML=shell(r==="settings"?settingsView():r==="tutorial"?tutorialView():homeView());
+  if(innerWidth<=720)$("#side")?.classList.add("closed");
+  if(r==="tutorial")loadPhoneInfo();
+  if(r==="tutorial")fetch("/nexus-key").then(x=>x.json()).then(k=>{const e=$("#nxkey");if(e)e.textContent=k.key});
+  if(r==="home"){loadModels();updateSend();const qs=new URLSearchParams(location.hash.split("?")[1]||""),q=qs.get("ask");
+   if(qs.get("voice")&&!window._voiced){window._voiced=1;S.settings.speak=true;LS.set("nx_settings",S.settings);if(!q)setTimeout(()=>dictate(true),600)}
+   if(q&&!window._asked){window._asked=1;send(q)}
+   if(S.settings.wake)wakeStart()}else{wakeStop()}
+  $("#scroll")&&($("#scroll").scrollTop=1e9)}}
+speechSynthesis.onvoiceschanged=()=>{};
+render();
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="127.0.0.1"||location.hostname==="localhost"))navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script>
+</body>
+</html>
