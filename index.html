@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Download Nexus — your private AI assistant for Windows</title>
+<meta name="description" content="Nexus is a personal AI assistant that runs entirely on your PC. Chat, dictate, use a wake word and hear natural voices — offline, free, private."/>
+<style>
+:root{--bg:#080b11;--card:#0d1219;--fg:#eaf0f3;--muted:#8a96a6;--border:#1e2630;--p:#2ee6c8;--pfg:#07090f}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:Inter,"Segoe UI",system-ui,sans-serif;line-height:1.6;
+background-image:radial-gradient(ellipse 80% 50% at 50% -5%,rgba(46,230,200,.14),transparent 60%)}
+a{color:var(--p)}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{font-family:"Space Grotesk","Segoe UI",sans-serif;font-weight:700;letter-spacing:.3em;font-size:14px;display:flex;align-items:center;gap:10px}
+.brand i{width:22px;height:22px;border-radius:50%;border:2px solid var(--p);display:grid;place-items:center}
+.brand i:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--p)}
+nav a.l{color:var(--muted);text-decoration:none;font-size:14px;margin-left:22px}
+nav a.l:hover{color:var(--fg)}
+.hero{text-align:center;padding:60px 0 40px}
+.orb{width:150px;height:150px;margin:0 auto 30px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;position:relative}
+.orb:before{content:"";position:absolute;inset:14px;border-radius:50%;border:1px solid rgba(46,230,200,.3);border-top-color:var(--p);animation:s 6s linear infinite}
+.orb b{width:64px;height:28px;border:2px solid var(--p);border-radius:50%;display:grid;place-items:center}
+.orb b:after{content:"";width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9ff,var(--p) 60%,#067)}
+@keyframes s{to{transform:rotate(360deg)}}
+h1{font-family:"Space Grotesk","Segoe UI",sans-serif;font-size:clamp(36px,6vw,60px);line-height:1.1;margin-bottom:18px}
+h1 span{color:var(--p)}
+.hero p.sub{color:var(--muted);font-size:19px;max-width:620px;margin:0 auto 34px}
+.dl{display:inline-flex;align-items:center;gap:12px;background:var(--p);color:var(--pfg);font-weight:700;font-size:18px;padding:16px 34px;border-radius:14px;text-decoration:none;box-shadow:0 0 40px rgba(46,230,200,.25);transition:transform .15s}
+.dl:hover{transform:translateY(-2px)}
+.meta{color:var(--muted);font-size:13px;margin-top:16px}
+.meta code{font-size:11px;word-break:break-all}
+section{padding:54px 0}
+h2{font-family:"Space Grotesk","Segoe UI",sans-serif;font-size:30px;margin-bottom:8px}
+.lead{color:var(--muted);margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+.card .ic{font-size:26px;margin-bottom:10px}
+.card h3{font-size:17px;margin-bottom:6px}
+.card p{color:var(--muted);font-size:14px}
+ol.steps{list-style:none;counter-reset:n;display:grid;gap:14px}
+ol.steps li{counter-increment:n;display:flex;gap:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+ol.steps li:before{content:counter(n);flex:none;width:32px;height:32px;border-radius:50%;background:rgba(46,230,200,.12);color:var(--p);display:grid;place-items:center;font-weight:700}
+ol.steps b{display:block}
+ol.steps span{color:var(--muted);font-size:14px}
+.req{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.req div{border-left:3px solid var(--p);padding:6px 14px;font-size:14px;color:var(--muted)}
+.req b{color:var(--fg);display:block}
+details{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);font-size:14px;margin-top:10px}
+footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <nav><div class="brand"><i></i>NEXUS</div><div><a class="l" href="#features">Features</a><a class="l" href="#install">Install</a><a class="l" href="#faq">FAQ</a></div></nav>
+
+ <div class="hero">
+  <div class="orb"><b></b></div>
+  <h1>Your personal AI,<br/><span>running on your PC.</span></h1>
+  <p class="sub">Nexus is a private AI assistant for Windows. Chat, dictate, say “Nexus” to wake it, and hear natural voices — all offline, with nothing sent to the cloud.</p>
+  <a class="dl" href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">⬇ Download for Windows</a>
+  <div class="meta">Free · Windows 10 / 11 · 486 MB · single file, no installer<br/>
+   SHA-256: <code>ec236859007f7b9cf6d7198daa5a012580303419122982b495824e8de6496df9</code></div>
+ </div>
+
+ <section id="features">
+  <h2>Everything stays on your computer</h2>
+  <p class="lead">No account, no subscription, no data leaving your machine.</p>
+  <div class="grid">
+   <div class="card"><div class="ic">💬</div><h3>Chat with a local AI</h3><p>A clean ChatGPT-style interface on top of your own Ollama models. Pick a model, ask anything, watch answers stream in.</p></div>
+   <div class="card"><div class="ic">🎙️</div><h3>Offline dictation</h3><p>Talk instead of typing. Speech is turned into text on your PC with Whisper — no internet needed.</p></div>
+   <div class="card"><div class="ic">👂</div><h3>“Nexus” wake word</h3><p>Say “Nexus, what’s the capital of Italy?” and it answers, hands-free, while Nexus is open.</p></div>
+   <div class="card"><div class="ic">🗣️</div><h3>Natural voices</h3><p>Four built-in British and American voices that read answers aloud, generated offline on your PC.</p></div>
+   <div class="card"><div class="ic">🎨</div><h3>Draws pictures</h3><p>Ask it to draw and it creates an image you can save as an SVG file.</p></div>
+   <div class="card"><div class="ic">📱</div><h3>Siri &amp; Google shortcuts</h3><p>An optional private key lets a phone shortcut ask Nexus a question and hear the answer.</p></div>
+  </div>
+ </section>
+
+ <section id="install">
+  <h2>Get started in three steps</h2>
+  <p class="lead">It takes about two minutes.</p>
+  <ol class="steps">
+   <li><div><b>Install Ollama (free)</b><span>Nexus uses it to run the AI. Get it from <a href="https://ollama.com" rel="noopener">ollama.com</a>, then download a model, for example by running <code>ollama pull qwen2.5:1.5b</code> in a terminal.</span></div></li>
+   <li><div><b>Download and open Nexus.exe</b><span>No install needed — just double-click it. The first start takes a little longer while it unpacks.</span></div></li>
+   <li><div><b>Start chatting</b><span>Your browser opens Nexus. Create a local account or continue as guest, and allow the microphone if you want voice.</span></div></li>
+  </ol>
+  <div style="height:26px"></div>
+  <div class="req">
+   <div><b>System</b>Windows 10 or 11, 64-bit</div>
+   <div><b>Memory</b>8 GB RAM or more (more for bigger models)</div>
+   <div><b>Disk</b>About 500 MB for Nexus, plus your models</div>
+   <div><b>Requires</b>Ollama with at least one model</div>
+  </div>
+ </section>
+
+ <section id="faq">
+  <h2>Questions</h2>
+  <p class="lead">&nbsp;</p>
+  <details><summary>Windows says “Windows protected your PC”. Is Nexus safe?</summary><p>Nexus isn’t code-signed yet, so Windows SmartScreen warns about any new unsigned program. Choose <b>More info → Run anyway</b>. You can verify the file is untouched by comparing its SHA-256 checksum, shown above, with the downloaded file (<code>Get-FileHash Nexus.exe</code> in PowerShell).</p></details>
+  <details><summary>Does Nexus send my chats anywhere?</summary><p>No. The AI, speech recognition and voices all run on your PC. Chats, accounts and settings are stored in your own browser.</p></details>
+  <details><summary>Do I need internet?</summary><p>Only once, to install Ollama and download a model. After that Nexus works fully offline.</p></details>
+  <details><summary>Which model should I use?</summary><p>A small model such as <code>qwen2.5:1.5b</code> is fast on any PC. Larger models answer better but need more memory and are slower. Switch any time from the model menu at the top of the chat.</p></details>
+  <details><summary>Can I use it on my phone?</summary><p>Not directly, but the Tutorial page inside Nexus shows how to set up a Siri or Google Assistant shortcut that asks your PC. Your PC must be on and on the same Wi-Fi.</p></details>
+ </section>
+</div>
+<footer>Nexus · runs 100% on your PC</footer>
+</body>
+</html>
