@@ -63,8 +63,8 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <h1>Your personal AI,<br/><span>running on your PC.</span></h1>
   <p class="sub">Nexus is a private AI assistant for Windows. Chat, dictate, say “Nexus” to wake it, and hear natural voices — all offline, with nothing sent to the cloud.</p>
   <a class="dl" href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">⬇ Download for Windows</a>
-  <div class="meta">Free · Windows 10 / 11 · 486 MB · single file, no installer<br/>
-   SHA-256: <code>ec236859007f7b9cf6d7198daa5a012580303419122982b495824e8de6496df9</code></div>
+  <div class="meta">Free · Windows 10 / 11 · 490 MB · single file, no installer<br/>
+   SHA-256: <code>96f26ee8e4281df052acfa3b6ddaec504b5d5867e0c325a45ad9eba8e97b955f</code></div>
  </div>
 
  <section id="features">
@@ -76,6 +76,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
    <div class="card"><div class="ic">👂</div><h3>“Nexus” wake word</h3><p>Say “Nexus, what’s the capital of Italy?” and it answers, hands-free, while Nexus is open.</p></div>
    <div class="card"><div class="ic">🗣️</div><h3>Natural voices</h3><p>Four built-in British and American voices that read answers aloud, generated offline on your PC.</p></div>
    <div class="card"><div class="ic">🎨</div><h3>Draws pictures</h3><p>Ask it to draw and it creates an image you can save as an SVG file.</p></div>
+   <div class="card"><div class="ic">🔑</div><h3>Sign in with Google, Apple or GitHub</h3><p>Use a social account or a local email login, or just continue as a guest. Your sign-in details stay on your PC.</p></div>
    <div class="card"><div class="ic">📱</div><h3>Siri &amp; Google shortcuts</h3><p>An optional private key lets a phone shortcut ask Nexus a question and hear the answer.</p></div>
   </div>
  </section>
@@ -101,6 +102,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <h2>Questions</h2>
   <p class="lead">&nbsp;</p>
   <details><summary>Windows says “Windows protected your PC”. Is Nexus safe?</summary><p>Nexus isn’t code-signed yet, so Windows SmartScreen warns about any new unsigned program. Choose <b>More info → Run anyway</b>. You can verify the file is untouched by comparing its SHA-256 checksum, shown above, with the downloaded file (<code>Get-FileHash Nexus.exe</code> in PowerShell).</p></details>
+  <details><summary>How do the Google, Apple and GitHub sign-in buttons work?</summary><p>The first time you click one, Nexus shows a short one-time setup for that provider (a free app ID from Google or GitHub; Apple needs a paid developer account and an https address). It is saved only on your PC. Email login and guest mode need no setup.</p></details>
   <details><summary>Does Nexus send my chats anywhere?</summary><p>No. The AI, speech recognition and voices all run on your PC. Chats, accounts and settings are stored in your own browser.</p></details>
   <details><summary>Do I need internet?</summary><p>Only once, to install Ollama and download a model. After that Nexus works fully offline.</p></details>
   <details><summary>Which model should I use?</summary><p>A small model such as <code>qwen2.5:1.5b</code> is fast on any PC. Larger models answer better but need more memory and are slower. Switch any time from the model menu at the top of the chat.</p></details>
