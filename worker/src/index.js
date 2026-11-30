@@ -129,11 +129,14 @@ export default {
         const g = await gate(env, req); if (g.err) return g.err;
         const system = typeof body.system === "string" ? body.system.slice(0, 2000) : "";
         const model = await pickModel(env);
-        const up = await fetch(`${GEMINI(env)}/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+        const call = (web) => fetch(`${GEMINI(env)}/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-          body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents, generationConfig: { maxOutputTokens: 2048 } }),
+          body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents, ...(web ? { tools: [{ google_search: {} }] } : {}), generationConfig: { maxOutputTokens: 2048 } }),
         });
+        // Assistants that look things up on the web ask for Google Search; fall back to a plain answer if it isn't available.
+        let up = await call(body.web === true);
+        if (!up.ok && body.web === true && [400, 403, 404].includes(up.status)) up = await call(false);
         if (!up.ok) return upstreamError(up.status);
         return new Response(up.body, { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", ...CORS } });
       }

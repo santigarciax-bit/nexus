@@ -123,6 +123,18 @@ footer.in{border-top:1px solid var(--border);padding:16px 24px 10px}
 .pt{position:relative}.pt img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
 .pt button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--sec);font-size:10px}
 .dlg a,.page a,.opt2 a{color:var(--primary)}
+.aorb{width:150px;height:150px;margin:0 auto 24px;border-radius:50%;display:grid;place-items:center;font-size:56px;color:var(--ac);border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);background:radial-gradient(circle,color-mix(in srgb,var(--ac) 22%,transparent),transparent 70%);box-shadow:0 0 60px color-mix(in srgb,var(--ac) 25%,transparent);font-family:var(--mono)}
+.note{color:var(--muted);font-size:12px;max-width:540px;margin:18px auto 0;line-height:1.5}
+.ast{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.ast .aic{width:26px;text-align:center;font-size:17px;font-family:var(--mono);flex:none}
+.ast small{display:block;font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.ast b{font-size:14px;font-weight:600}
+.status{font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--muted);padding:8px 12px;display:flex;align-items:center;gap:8px}
+.status i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
+.status.off i{background:#ef4444;box-shadow:none}
+.av.tinted{color:var(--ac);font-size:13px;font-family:var(--mono)}
+.imgsave{font-size:12px;color:var(--primary);display:inline-block;margin:2px 0 6px}
+.mimg{max-width:min(100%,520px);border-radius:14px;display:block;border:1px solid var(--border);margin:6px 0}
 .pill{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
 .pill.ok{color:var(--primary)}.pill.ok:before{background:var(--primary)}
@@ -184,10 +196,31 @@ footer.in{border-top:1px solid var(--border);padding:16px 24px 10px}
 const $=s=>document.querySelector(s);
 const ACCENTS={teal:"hsl(172 82% 48%)",blue:"hsl(205 90% 58%)",purple:"hsl(264 60% 68%)",amber:"hsl(43 80% 62%)",pink:"hsl(340 70% 62%)",green:"hsl(145 60% 52%)"};
 const PROMPTS=[["EXPLAIN","Explain how neural networks actually learn, in plain English."],["WRITE","Write a firm but friendly email chasing an overdue invoice from a client."],["PLAN","Plan a focused 7-day launch plan for a small product."],["DECIDE","I'm choosing between two job offers. What should I weigh up?"],["DRAW","Draw me a moody neon-lit London street at night, rain on the pavement."],["CODE","Write a Python script that renames every photo in a folder by date."]];
+const ASSISTANTS=[
+ {id:"nexus",name:"Nexus",tag:"General assistant",icon:"",color:"",ph:"Message Nexus",system:"",web:false,foot:"Nexus can make mistakes. Check important info.",prompts:PROMPTS},
+ {id:"lens",name:"Neura Lens",tag:"Image studio",icon:"✺",color:"#b57bff",ph:"Describe the image you want…",image:true,web:false,foot:"AI-generated images can contain mistakes",
+  intro:"Describe the picture you want and I'll make it — a rain-soaked street, a clean product shot, a character, a logo mark. Refine it out loud and I'll draw the next one.",
+  system:"You are Neura Lens, an image studio. Turn the user's description into a picture. Keep any words short: one sentence about what you made, then offer one way to refine it.",
+  prompts:[["STREET","A moody neon-lit London street at night, rain on the pavement, cinematic wide shot."],["PRODUCT","A matte black coffee cup on concrete, soft side light, minimal studio photo."],["PORTRAIT","A cinematic portrait of an astronaut standing in a wheat field at golden hour."],["LOGO","A simple geometric logo mark for a coffee brand called Ember, flat vector, deep green."]]},
+ {id:"viber",name:"Viber",tag:"Builds & fixes code",icon:"</>",color:"#4ade80",ph:"What should I build…",web:false,foot:"Always test generated code before you rely on it",
+  intro:"Tell me what to build or what's broken. I'll write the code, explain the tricky parts, and tell you exactly where it goes.",
+  system:"You are Viber, a senior software engineer. Write correct, complete code in fenced code blocks with the language named, explain the tricky parts briefly, and say exactly which file each piece goes in.",
+  prompts:[["BUILD","Build a React pricing table component with three tiers and a monthly/yearly toggle."],["FIX","My useEffect runs twice in development. Why does that happen and how do I fix it?"],["SCRIPT","Write a Python script that renames every photo in a folder by the date it was taken."],["EXPLAIN","Explain how React's virtual DOM diffing works, with a small example."]]},
+ {id:"toy",name:"Toycarota",tag:"Cars & repairs",icon:"🚗",color:"#fb923c",ph:"What's the car doing…",web:true,foot:"General car guidance — not a substitute for a mechanic",
+  intro:"Tell me what the car is doing — a noise, a warning light, a part you need, an insurance quote you can't decipher. I'll work out what's wrong, find the right parts and talk you through the fix.",
+  note:"General car guidance, not a substitute for a qualified mechanic. Brakes, steering, suspension, airbags and high-voltage EV work should be checked by a professional.",
+  system:"You are Toycarota, a friendly and careful car expert. Ask for the make, model, year and mileage when it matters. List likely causes from most to least likely, recommend specific parts and what fits, explain insurance and service costs plainly, and walk through fixes step by step. Search the web for current parts and prices. For brakes, steering, suspension, airbags and high-voltage EV work, always recommend a qualified mechanic.",
+  prompts:[["DIAGNOSE","My car squeals when I brake and the pedal feels soft. What's likely wrong?"],["PARTS","I need front brake pads for a 2018 Toyota Corolla — what should I buy and what fits?"],["INSURANCE","Explain what comprehensive insurance actually covers and what I can drop to save money."],["SERVICE","My car is on 60,000 miles. What should a full service include and what should it cost?"]]},
+ {id:"heart",name:"Centry Heart",tag:"Health & symptoms",icon:"♥",color:"#f472b6",ph:"Describe what you're feeling…",web:true,foot:"General health information — not a medical diagnosis",
+  intro:"Tell me what's going on — a bad back, flu, a cough, a cold. I'll talk through the likely causes, what usually helps, and search the web for medicines you can actually get.",
+  note:"General health information, not a medical diagnosis. For anything urgent — chest pain, trouble breathing, sudden weakness — call your local emergency number now.",
+  system:"You are Centry Heart, a warm and careful health information assistant. Talk through likely causes, what usually helps, and when to see a doctor. Search the web for medicines the user can actually get. You are not a doctor and never claim to diagnose. For urgent symptoms such as chest pain, trouble breathing, sudden weakness or severe bleeding, tell the user to call their local emergency number right away.",
+  prompts:[["BAD BACK","My lower back has been aching for a few days, mostly when I sit. What usually helps?"],["FLU","I think I've got the flu — fever, aching muscles and a sore throat. What should I do?"],["COUGH","I've had a dry cough for a week and it keeps me up at night. What can I take for it?"],["COLD","Blocked nose, sneezing and a mild headache. Which cold remedies actually work?"]]}];
+const curA=()=>ASSISTANTS.find(a=>a.id===S.assistant)||ASSISTANTS[0];
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 let S={user:LS.get("nx_session",null),chats:LS.get("nx_chats",[]),cur:null,busy:false,abort:null,settings:LS.get("nx_settings",{theme:"dark",accent:"teal",speak:false,rate:1,wake:false}),models:[],model:LS.get("nx_model","")};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-S.pending=[];S.q="";S.groups=[];S.gemini=null;
+S.pending=[];S.q="";S.groups=[];S.gemini=null;S.assistant=LS.get("nx_assistant","nexus");
 let ENV={server:false};   /* server = the Nexus desktop app (or a paired computer) is reachable */
 async function detectEnv(){try{const r=await fetch("/api/tags",{cache:"no-store"});const j=await r.json();ENV.server=Array.isArray(j.models)}catch{ENV.server=false}}
 /* WebViews ignore alert(); show a toast instead, and use our own dialogs for confirm/prompt */
@@ -268,10 +301,13 @@ async function oauth(p){
   if(d.done)return finishLogin(d.user);if(d.error&&d.error!=="expired")return dlg(`<h3>Sign-in failed</h3><p>${esc(d.error)}</p><div class="row2"><button class="btn-o" onclick="closeDlg()">Close</button></div>`)}
 }
 /* ---------- chats + markdown ---------- */
-const save=()=>{try{LS.set("nx_chats",S.chats.map(c=>({...c,messages:c.messages.map(m=>m.images?{role:m.role,content:m.content,imgCount:m.images.length}:m)})))}catch(e){}};
+const save=()=>{try{let budget=2.5e6;const keep=new Set();   /* keep the newest pictures Nexus drew, drop photos you attached */
+ for(const c of S.chats)for(const m of [...c.messages].reverse())if(m.role==="assistant"&&m.images){const z=m.images.reduce((a,i)=>a+i.data.length,0);if(budget>=z){budget-=z;keep.add(m)}}
+ LS.set("nx_chats",S.chats.map(c=>({...c,messages:c.messages.map(m=>m.images&&!keep.has(m)?{role:m.role,content:m.content,imgCount:m.images.length}:m)})))}catch(e){}};
+function setAssistant(id){S.assistant=id;LS.set("nx_assistant",id);S.cur=null;S.pending=[];go("home");render()}
 const curChat=()=>S.chats.find(c=>c.id===S.cur);
 function newChat(){S.cur=null;S.pending=[];go("home");render()}
-function openChat(id){S.cur=id;go("home");render()}
+function openChat(id){S.cur=id;const c=curChat();if(c&&c.a){S.assistant=c.a;LS.set("nx_assistant",c.a)}go("home");render()}
 async function renameChat(id){const c=S.chats.find(x=>x.id===id);const t=await uiPrompt("Rename chat",c.title);if(t&&t.trim()){c.title=t.trim().slice(0,60);save();render()}}
 async function delChat(id){if(!await uiConfirm("Delete this chat?"))return;S.chats=S.chats.filter(c=>c.id!==id);if(S.cur===id)S.cur=null;save();render()}
 async function delAll(){if(await uiConfirm("Delete all chats?","Delete all")){S.chats=[];S.cur=null;save();render()}}
@@ -361,12 +397,12 @@ async function stt(f32){
  const model=(S.gemini?.find(m=>/flash/.test(m.id)&&!/lite/.test(m.id))||S.gemini?.[0])?.id||"models/gemini-2.5-flash";
  const r=await gFetch(`/v1beta/${model}:generateContent`,{method:"POST",body:JSON.stringify({contents:[{role:"user",parts:[{inline_data:{mime_type:"audio/wav",data:await blobB64(toWav(f32))}},{text:"Transcribe this audio exactly. Reply with only the words that were spoken, or nothing if there is no speech."}]}]})});
  if(!r.ok)throw await gErr(r);const j=await r.json();return(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim()}
-function micBtn(on){const b=$("#micb");if(b){b.style.background=on?"#ef4444":"";b.style.color=on?"#fff":""}const t=$("#ta");if(t)t.placeholder=on?"Listening…":"Message Nexus"}
+function micBtn(on){const b=$("#micb");if(b){b.style.background=on?"#ef4444":"";b.style.color=on?"#fff":""}const t=$("#ta");if(t)t.placeholder=on?"Listening…":curA().ph}
 async function dictate(autoSend){
  if(dictating){dictating=false;return}
  wakeStop();dictating=true;micBtn(true);
  try{const a=await listen({cancel:()=>!dictating});micBtn(false);
-  if(a){const t=$("#ta");if(t)t.placeholder="Transcribing…";const text=await stt(a);if(t){t.value=text;t.placeholder="Message Nexus"}dictating=false;if(autoSend&&text.trim())return send()}}
+  if(a){const t=$("#ta");if(t)t.placeholder="Transcribing…";const text=await stt(a);if(t){t.value=text;t.placeholder=curA().ph}dictating=false;if(autoSend&&text.trim())return send()}}
  catch(e){micBtn(false);alert("Microphone unavailable: "+(e.message||e))}
  dictating=false;micBtn(false);if(S.settings.wake)wakeStart()}
 async function wakeStart(){
@@ -414,8 +450,9 @@ async function gErr(r){let m="";try{m=(await r.json()).error?.message||""}catch{
 async function gemModels(){const r=await gFetch("/v1beta/models?pageSize=200");if(!r.ok)throw await gErr(r);
  const bad=/embedding|tts|image|live|audio|robotics|computer-use|learnlm|aqa|imagen|veo|exp/i;
  const rank=n=>/flash/.test(n)?(/lite/.test(n)?1:0):2;
- return((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/^models\/gemini/.test(m.name)&&!bad.test(m.name))
-  .map(m=>({id:m.name,label:(m.displayName||m.name.replace("models/",""))})).sort((a,b)=>rank(a.id)-rank(b.id)||b.id.localeCompare(a.id))}
+ const raw=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/^models\/gemini/.test(m.name));
+ S.gemImage=raw.filter(m=>/image/i.test(m.name)&&!/live|audio|tts/i.test(m.name)).map(m=>({id:m.name,label:m.displayName||m.name}));
+ return raw.filter(m=>!bad.test(m.name)).map(m=>({id:m.name,label:(m.displayName||m.name.replace("models/",""))})).sort((a,b)=>rank(a.id)-rank(b.id)||b.id.localeCompare(a.id))}
 function parseModel(id){id=id||"";return id.startsWith("site:")?{p:"site",name:id.slice(5)}:id.startsWith("cloud:")?{p:"cloud",name:id.slice(6)}:id.startsWith("gemini:")?{p:"gemini",name:id.slice(7)}:{p:"local",name:id.replace(/^local:/,"")}}
 const modelLabel=id=>parseModel(id).p==="site"?"Nexus site":parseModel(id).p==="cloud"?"Nexus Cloud":parseModel(id).name.replace("models/","");
 async function loadModels(){
@@ -436,14 +473,26 @@ async function ollamaStream(model,history,system,signal,onText){
  await readNdjson(r,d=>{if(d.message?.content)onText(d.message.content)})}
 const toContents=h=>h.map(m=>({role:m.role==="assistant"?"model":"user",parts:[...(m.images||[]).map(i=>({inline_data:{mime_type:i.mime,data:i.data}})),{text:m.content||" "}]}));
 async function readSse(r,onText){
- const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+ const rd=r.body.getReader(),dec=new TextDecoder(),srcs=new Map();let buf="";
  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split(/\r?\n\r?\n/);buf=parts.pop();
   for(const p of parts){const line=p.split(/\r?\n/).find(l=>l.startsWith("data:"));if(!line)continue;let d;try{d=JSON.parse(line.slice(5))}catch{continue}
    const t=(d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("");if(t)onText(t);
-   if(d.promptFeedback?.blockReason)throw new Error("Gemini blocked that request ("+d.promptFeedback.blockReason+").")}}}
-async function geminiStream(model,history,system,signal,onText){
- const r=await gFetch(`/v1beta/${model}:streamGenerateContent?alt=sse`,{method:"POST",signal,body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:toContents(history)})});
- if(!r.ok)throw await gErr(r);await readSse(r,onText)}
+   for(const g of d.candidates?.[0]?.groundingMetadata?.groundingChunks||[])if(g.web?.uri)srcs.set(g.web.uri,g.web.title||g.web.uri);
+   if(d.promptFeedback?.blockReason)throw new Error("Gemini blocked that request ("+d.promptFeedback.blockReason+").")}}
+ return[...srcs]}
+function sourcesText(src,x){if(!src.length||(x&&x.voice))return"";return"\n\n**Sources:** "+src.slice(0,4).map(([u,t])=>"["+t.replace(/[\[\]]/g,"").slice(0,60)+"]("+u+")").join(" · ")}
+async function geminiStream(model,history,system,signal,onText,x){
+ const call=web=>gFetch(`/v1beta/${model}:streamGenerateContent?alt=sse`,{method:"POST",signal,body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:toContents(history),...(web?{tools:[{google_search:{}}]}:{})})});
+ let r=await call(!!(x&&x.web));
+ if(!r.ok&&x&&x.web&&[400,403,404].includes(r.status))r=await call(false);   /* this key/model can't search the web: answer without */
+ if(!r.ok)throw await gErr(r);onText(sourcesText(await readSse(r,onText),x))}
+/* Image studio: ask a Gemini image model for a picture. Returns false when the key can't make pictures. */
+async function geminiImage(model,history,system,signal,ai){
+ const r=await gFetch(`/v1beta/${model}:generateContent`,{method:"POST",signal,body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:toContents(history),generationConfig:{responseModalities:["TEXT","IMAGE"]}})});
+ if(!r.ok){const e=await gErr(r);e.noImage=true;throw e}
+ const j=await r.json(),parts=j.candidates?.[0]?.content?.parts||[];
+ for(const p of parts){const d=p.inlineData||p.inline_data;if(d&&/^image\//.test(d.mimeType||d.mime_type||""))(ai.images=ai.images||[]).push({mime:d.mimeType||d.mime_type,data:d.data});else if(p.text)ai.content+=p.text}
+ if(!ai.images?.length){const e=new Error("The image model didn't return a picture.");e.noImage=true;throw e}}
 /* ---- Nexus Cloud: the hosted service. Each device gets its own token; the Gemini key never leaves the service. ---- */
 async function cloudToken(){let t=LS.get("nx_cloud_token","");
  if(!t){let r;try{r=await fetch(CBASE()+"/v1/register",{method:"POST"})}catch{throw new Error("Can't reach Nexus Cloud. Check your internet connection.")}
@@ -454,9 +503,9 @@ async function cloudFetch(path,o={}){
  let r;try{r=await go()}catch(e){if(!(e instanceof TypeError))throw e;throw new Error("Can't reach Nexus Cloud. Check your internet connection.")}
  if(r.status===401){LS.set("nx_cloud_token","");r=await go()}return r}
 async function cloudErr(r){let m="";try{m=(await r.json()).message||""}catch{}return new Error(m||"Nexus Cloud error ("+r.status+").")}
-async function cloudStream(model,history,system,signal,onText){
- const r=await cloudFetch("/v1/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system,contents:toContents(history)})});
- if(!r.ok)throw await cloudErr(r);await readSse(r,onText)}
+async function cloudStream(model,history,system,signal,onText,x){
+ const r=await cloudFetch("/v1/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system,contents:toContents(history),...(x&&x.web?{web:true}:{})})});
+ if(!r.ok)throw await cloudErr(r);onText(sourcesText(await readSse(r,onText),x))}
 /* ---- Your Nexus site: questions go to your Base44 app (its nexusAsk service) and its answer is read here ---- */
 function siteQuestion(history,system){
  const turns=history.slice(-9);const last=turns[turns.length-1];
@@ -473,9 +522,9 @@ async function siteAsk(question,signal){
  const t=j.reply??j.answer??j.response??j.text??j.message??(typeof j==="string"?j:"");
  if(!String(t).trim())throw new Error("Your Nexus site sent an empty answer.");
  return String(t)}
-async function siteStream(model,history,system,signal,onText){
+async function siteStream(model,history,system,signal,onText,x){
  if(history.some(m=>m.images?.length))throw new Error("Your Nexus site can't read photos. Pick another model from the menu to ask about a picture.");
- onText(await siteAsk(siteQuestion(history,system),signal))}
+ onText(await siteAsk((x&&x.persona?"(Act as "+x.persona+".) ":"")+siteQuestion(history,system),signal))}
 async function saveSite(){const url=($("#su")?.value||"").trim().replace(/\/$/,""),key=($("#sk")?.value||"").trim(),msg=t=>{const m=$("#smsg");if(m)m.textContent=t};
  if(url&&!/^https:\/\//.test(url))return msg("The site address must start with https://");
  if(!key&&!SKEY())return msg("Paste your site key first.");
@@ -542,7 +591,7 @@ async function vmLoop(gen){
   vmShow(text);await vmAsk(text,alive)}
  if(VM.on&&VM.gen===gen)stopVoiceMode()}
 async function vmAsk(text,alive){
- let c=curChat();if(!c){c={id:crypto.randomUUID(),t:Date.now(),title:text.slice(0,32),messages:[]};S.chats.unshift(c);S.cur=c.id}
+ let c=curChat();if(!c){c={id:crypto.randomUUID(),t:Date.now(),a:S.assistant,title:text.slice(0,32),messages:[]};S.chats.unshift(c);S.cur=c.id}
  c.messages.push({role:"user",content:text});
  vmState("thinking");let buf="",first=true;
  await runChat(c,{voice:true,onText:t=>{if(!alive())return;buf+=t;const[done,rest]=takeSentences(buf);buf=rest;
@@ -557,7 +606,7 @@ async function send(text){
  if(S.busy){S.abort?.abort();return}
  if(!text&&!S.pending.length)return;
  if(!S.model)return needSetup();
- let c=curChat();if(!c){c={id:crypto.randomUUID(),t:Date.now(),title:(text||"Image").slice(0,32),messages:[]};S.chats.unshift(c);S.cur=c.id}
+ let c=curChat();if(!c){c={id:crypto.randomUUID(),t:Date.now(),a:S.assistant,title:(text||"Image").slice(0,32),messages:[]};S.chats.unshift(c);S.cur=c.id}
  const m={role:"user",content:text};if(S.pending.length){m.images=S.pending;S.pending=[]}
  c.messages.push(m);const ta=$("#ta");if(ta){ta.value="";ta.style.height="auto"}
  await runChat(c)}
@@ -565,8 +614,16 @@ async function runChat(c,opts={}){
  const ai={role:"assistant",content:"",model:S.model};c.messages.push(ai);save();render();
  S.busy=true;S.abort=new AbortController();updateSend();
  const lastUser=[...c.messages].reverse().find(x=>x.role==="user"),{p,name}=parseModel(S.model);
- const system=SYS+(opts.voice?VOICE_RULE:"")+(lastUser&&DRAW.test(lastUser.content||"")?"The user wants a picture. Reply with ONE short sentence, then the drawing as a complete, self-contained SVG (with viewBox, no scripts, no external links) inside a ```svg code block. Use rich colours, gradients and detail.":"");
- try{await(p==="site"?siteStream:p==="cloud"?cloudStream:p==="gemini"?geminiStream:ollamaStream)(name,c.messages.slice(0,-1),system,S.abort.signal,t=>{ai.content+=t;paintLast(ai.content);if(opts.onText)opts.onText(t)})}
+ const A=ASSISTANTS.find(a=>a.id===(c.a||"nexus"))||ASSISTANTS[0];
+ const wantsPic=(lastUser&&DRAW.test(lastUser.content||""))||A.image;
+ const system=SYS+(A.system?A.system+" ":"")+(opts.voice?VOICE_RULE:"")+(wantsPic?"The user wants a picture. Reply with ONE short sentence, then the drawing as a complete, self-contained SVG (with viewBox, no scripts, no external links) inside a ```svg code block. Use rich colours, gradients and detail.":"");
+ const onT=t=>{ai.content+=t;paintLast(ai.content);if(opts.onText)opts.onText(t)},x={web:A.web,voice:opts.voice,persona:A.id==="nexus"?"":A.name+" ("+A.tag+")"};
+ try{
+  let done=false;
+  if(A.image&&p==="gemini"&&S.gemImage&&S.gemImage.length){   /* real pictures from a Gemini image model */
+   try{await geminiImage(S.gemImage[0].id,c.messages.slice(0,-1),A.system,S.abort.signal,ai);done=true;paintLast(ai.content)}
+   catch(e){if(!e.noImage)throw e;ai.content="";ai.images=null;toast("This key can't make photo-style pictures, so Nexus is drawing it as vector art instead.")}}
+  if(!done)await(p==="site"?siteStream:p==="cloud"?cloudStream:p==="gemini"?geminiStream:ollamaStream)(name,c.messages.slice(0,-1),system,S.abort.signal,onT,x)}
  catch(e){if(e.name!=="AbortError"){ai.content+=(ai.content?"\n\n":"")+"⚠ "+(e.message||e);paintLast(ai.content)}}
  S.busy=false;save();updateSend();render();
  if(opts.voice){}else if(S.settings.speak&&ai.content&&!ai.content.startsWith("⚠"))speak(ai.content);else if(S.settings.wake)wakeStart()}
@@ -583,23 +640,26 @@ async function onFile(inp){for(const f of inp.files){if(/^image\//.test(f.type))
 function renderPending(){const el=$("#pend");if(el)el.innerHTML=S.pending.map((x,i)=>`<span class="pt"><img src="data:${x.mime};base64,${x.data}"/><button onclick="S.pending.splice(${i},1);renderPending()">✕</button></span>`).join("")}
 /* ---------- views ---------- */
 function grpLabel(c){if(!c.t)return"Earlier";const d=Math.floor((new Date().setHours(0,0,0,0)-new Date(c.t).setHours(0,0,0,0))/864e5);return d<=0?"Today":d===1?"Yesterday":d<=7?"Previous 7 days":"Earlier"}
-function chatItems(list){let last="";return list.map(c=>{const g=grpLabel(c),h=g!==last?`<div class="gl">${g}</div>`:"";last=g;
- return h+`<div class="ci ${c.id===S.cur?"on":""}"><button class="sbtn" onclick="openChat('${c.id}')">${esc(c.title)}</button><button class="ib sm" title="Rename" onclick="renameChat('${c.id}')">✎</button><button class="ib sm" title="Delete" onclick="delChat('${c.id}')">✕</button></div>`}).join("")}
+function chatItems(list){let last="";return list.map(c=>{const g=grpLabel(c),h=g!==last?`<div class="gl">${g}</div>`:"";last=g;const ca=ASSISTANTS.find(a=>a.id===c.a)||ASSISTANTS[0];
+ return h+`<div class="ci ${c.id===S.cur?"on":""}"><button class="sbtn" onclick="openChat('${c.id}')"><span style="color:${ca.color||"var(--primary)"};font-family:var(--mono);margin-right:6px">${ca.icon||"✦"}</span>${esc(c.title)}</button><button class="ib sm" title="Rename" onclick="renameChat('${c.id}')">✎</button><button class="ib sm" title="Delete" onclick="delChat('${c.id}')">✕</button></div>`}).join("")}
 function chatListRefresh(){const q=(S.q||"").toLowerCase();$("#chatlist").innerHTML=chatItems(S.chats.filter(c=>!q||c.title.toLowerCase().includes(q)))}
 function shell(inner){const q=(S.q||"").toLowerCase(),list=S.chats.filter(c=>!q||c.title.toLowerCase().includes(q));
- return `<aside id="side"><button class="sbtn newc" onclick="newChat()">＋ New chat</button>${S.chats.length>4?`<input class="f srch" placeholder="Search chats" value="${esc(S.q||"")}" oninput="S.q=this.value;chatListRefresh()"/>`:""}<div id="chatlist">${chatItems(list)}</div>
- <button class="sbtn" onclick="go('settings')">⚙ Settings</button><button class="sbtn" onclick="go('tutorial')">📖 ${ENV.server?"Tutorial":"Help"}</button>${S.chats.length?`<button class="sbtn" onclick="delAll()">🗑 Clear chats</button>`:""}${(S.user.email!=="guest"||ENV.server)?`<button class="sbtn" onclick="logout()">⎋ Log out (${esc(S.user.name||S.user.email)})</button>`:""}</aside>
+ return `<aside id="side"><div class="gl" style="padding-top:2px">BASE 1 · CORE</div>${ASSISTANTS.map(a=>`<button class="sbtn ast ${a.id===S.assistant?"on":""}" onclick="setAssistant('${a.id}')"><span class="aic" style="color:${a.color||"var(--primary)"}">${a.icon||"✦"}</span><span><b>${esc(a.name)}</b><small>${esc(a.tag)}</small></span></button>`).join("")}<button class="sbtn newc" onclick="newChat()">＋ New conversation</button><div class="gl">CONVERSATIONS</div>${S.chats.length>4?`<input class="f srch" placeholder="Search chats" value="${esc(S.q||"")}" oninput="S.q=this.value;chatListRefresh()"/>`:""}<div id="chatlist">${chatItems(list)}</div>
+ <div class="status ${(navigator.onLine||ENV.server)?"":"off"}" id="sysstat"><i></i>${(navigator.onLine||ENV.server)?"SYSTEMS ONLINE":"OFFLINE"}</div><button class="sbtn" onclick="go('settings')">⚙ Settings</button><button class="sbtn" onclick="go('tutorial')">📖 ${ENV.server?"Tutorial":"Help"}</button>${S.chats.length?`<button class="sbtn" onclick="delAll()">🗑 Clear chats</button>`:""}${(S.user.email!=="guest"||ENV.server)?`<button class="sbtn" onclick="logout()">⎋ Log out (${esc(S.user.name||S.user.email)})</button>`:""}</aside>
  <div id="main">${inner}</div>`}
 function msgHtml(m,i,last){const u=m.role==="user";
  const imgs=(m.images||[]).map(im=>`<img class="att" alt="attached image" src="data:${im.mime};base64,${im.data}"/>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} image${m.imgCount>1?"s":""} attached</div>`:"");
+ const aimgs=(m.images||[]).map(im=>`<img class="mimg" alt="picture from Nexus" src="data:${im.mime};base64,${im.data}"/><a class="imgsave" download="nexus-image.${(im.mime.split("/")[1]||"png").replace("jpeg","jpg")}" href="data:${im.mime};base64,${im.data}">⬇ Save picture</a>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} picture${m.imgCount>1?"s":""}</div>`:"");
  if(u)return `<div class="msg user"><div class="mc">${imgs}${m.content?`<div class="body">${esc(m.content).replace(/\n/g,"<br>")}</div>`:""}</div></div>`;
- return `<div class="msg ai"><div class="av"><i></i></div><div class="mc">${imgs}<div class="body">${md(m.content)}</div>
+ const A=curA(),av=A.id==="nexus"?`<div class="av"><i></i></div>`:`<div class="av tinted" style="--ac:${A.color}">${esc(A.icon)}</div>`;
+ return `<div class="msg ai">${av}<div class="mc">${aimgs}<div class="body">${md(m.content)}</div>
  ${m.content?`<div class="acts"><button onclick="copyMsg(${i})">⧉ Copy</button><button onclick="speakMsg(${i})">🔊 Read aloud</button>${last?`<button onclick="regen()">↻ Regenerate</button>`:""}${m.model?`<span class="mdl" style="margin-left:6px">${esc(modelLabel(m.model))}</span>`:""}</div>`:""}</div></div>`}
-function homeView(){const c=curChat();
+function homeView(){const c=curChat(),A=curA();
  const body=c?`<div class="col">${c.messages.map((m,i)=>msgHtml(m,i,i===c.messages.length-1)).join("")}</div>`
- :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>What can I help with?</h2><p>${greeting().replace(".","")} — I'm Nexus. Ask me anything, attach a photo, or tap the waveform to talk.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`;
- return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">NEXUS</span><span class="pill" id="micpill" style="display:none"></span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
- <div id="scroll">${body}</div><footer class="in"><div class="pend" id="pend"></div><div class="box"><button class="send" title="Attach an image" onclick="$('#file').click()">📎</button><input type="file" id="file" accept="image/*" multiple hidden onchange="onFile(this)"/><textarea id="ta" rows="1" placeholder="Message Nexus" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="vmbtn" title="Voice mode" onclick="startVoiceMode()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">Nexus can make mistakes. Check important info.</div></footer>`}
+ :(A.id!=="nexus"?`<div class="col hero"><div class="aorb" style="--ac:${A.color}">${esc(A.icon)}</div><h2>${esc(A.name)}</h2><p>${esc(A.intro)}</p>${A.image&&!(S.gemImage&&S.gemImage.length)?`<p class="note" style="margin:-10px auto 18px">Drawing as vector art. With your own Gemini key that supports image models, Neura Lens makes photo-style pictures.</p>`:""}<div class="cards">${A.prompts.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div>${A.note?`<p class="note">${esc(A.note)}</p>`:""}</div>`
+ :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>What can I help with?</h2><p>${greeting().replace(".","")} — I'm Nexus. Ask me anything, attach a photo, or tap the waveform to talk.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`);
+ return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">${esc(A.name.toUpperCase())}</span><span class="pill" id="micpill" style="display:none"></span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
+ <div id="scroll">${body}</div><footer class="in"><div class="pend" id="pend"></div><div class="box"><button class="send" title="Attach an image" onclick="$('#file').click()">📎</button><input type="file" id="file" accept="image/*" multiple hidden onchange="onFile(this)"/><textarea id="ta" rows="1" placeholder="${esc(A.ph)}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="vmbtn" title="Voice mode" onclick="startVoiceMode()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">${esc(A.foot)}</div></footer>`}
 async function cloudStatus(){try{const r=await cloudFetch("/v1/status");if(!r.ok)return;const j=await r.json(),e=$("#cloudstat");if(e)e.textContent=`Today: ${j.used} of ${j.limit} messages used.`}catch{}}
 function modelsSection(){const k=GKEY(),loc=S.groups.some(g=>g.label.startsWith("On this"));
  return `<div class="sec"><h3>AI models</h3><div class="d">Choose what powers Nexus. Switch any time from the menu at the top of the chat.</div>
