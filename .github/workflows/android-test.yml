@@ -49,10 +49,11 @@ jobs:
         if: always()
         run: |
           echo "--- server log"; cat out/server.log
+          grep -q "NEXUS_ENV secure=true standalone=true" out/web-console.txt && echo "PASS: bundled app loaded standalone in a secure context" || echo "FAIL: bundled app did not load ($(cat out/web-console.txt | tail -2))"
           grep -q "GET /?key=abc123" out/server.log && echo "PASS: app connected over self-signed HTTPS" || echo "FAIL: app never reached the server"
           grep -q "REPORT secure:true" out/server.log && echo "PASS: page is a secure context" || echo "FAIL: not a secure context"
           grep -q "REPORT MIC:granted" out/server.log && echo "PASS: microphone granted inside the app" || echo "INFO: microphone not granted ($(grep 'REPORT MIC' out/server.log | tail -1))"
-          grep -q "GET /?key=abc123" out/server.log
+          grep -q "GET /?key=abc123" out/server.log && grep -q "NEXUS_ENV secure=true standalone=true" out/web-console.txt
 
       - uses: actions/upload-artifact@v4
         if: always()

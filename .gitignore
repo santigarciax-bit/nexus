@@ -12,3 +12,6 @@ android-signing/
 android/.gradle/
 android/app/build/
 local.properties
+
+android/app/src/main/assets/
+ios/Web/

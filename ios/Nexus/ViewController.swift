@@ -1,9 +1,10 @@
 import UIKit
 import WebKit
 
-/// Nexus for iPhone and iPad: a thin app around the Nexus web app that runs on your own computer.
-/// Paste the private link from Nexus (Tutorial page) once; the app remembers it.
-final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+/// Nexus for iPhone and iPad.
+/// Default: the full Nexus app, bundled inside this app and powered by Google Gemini (free key). No computer needed.
+/// Optional: "Connect to my computer" shows your own Nexus (desktop app) over Wi-Fi instead.
+final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private let bg = UIColor(red: 8 / 255, green: 11 / 255, blue: 17 / 255, alpha: 1)
     private let teal = UIColor(red: 46 / 255, green: 230 / 255, blue: 200 / 255, alpha: 1)
     private let savedKey = "nexus.savedURL"
@@ -11,6 +12,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var web: WKWebView?
     private var setupView: UIView?
     private var trustedHost = ""
+    private var standalone = true
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -21,11 +23,73 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         let args = ProcessInfo.processInfo.arguments
         var url = UserDefaults.standard.string(forKey: savedKey) ?? ""
         if let i = args.firstIndex(of: "-NexusURL"), i + 1 < args.count { url = args[i + 1] }
-        if url.isEmpty { showSetup(error: nil) } else { showWeb(url) }
+        if url.isEmpty { showStandalone() } else { showRemote(url) }
     }
 
-    // MARK: first-run / change-server screen
-    private func showSetup(error: String?) {
+    /// nexus://connect?url=... (from a QR code or link) only pre-fills the setup screen; the user still taps Connect.
+    func prefill(_ url: String) { showSetup(prefill: url, error: nil) }
+
+    // MARK: the bundled app
+    private func showStandalone() {
+        standalone = true
+        trustedHost = ""
+        let w = makeWeb()
+        // Lets the app's Settings page switch to "my computer".
+        let js = "window.NexusApp={connectComputer:function(){window.webkit.messageHandlers.nexusApp.postMessage('connect')}};"
+        w.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        w.configuration.userContentController.add(self, name: "nexusApp")
+        if let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
+            w.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "nexusApp" { showSetup(prefill: nil, error: nil) }
+    }
+
+    // MARK: the user's own computer
+    private func showRemote(_ urlString: String) {
+        guard let url = URL(string: urlString), let host = url.host else {
+            showSetup(prefill: urlString, error: "That doesn't look like a Nexus link.")
+            return
+        }
+        standalone = false
+        trustedHost = host
+        let w = makeWeb()
+        w.load(URLRequest(url: url))
+    }
+
+    private func makeWeb() -> WKWebView {
+        setupView?.removeFromSuperview()
+        setupView = nil
+        if let old = web {
+            old.configuration.userContentController.removeAllUserScripts()
+            old.configuration.userContentController.removeScriptMessageHandler(forName: "nexusApp")
+            old.removeFromSuperview()
+        }
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        let w = WKWebView(frame: .zero, configuration: config)
+        w.navigationDelegate = self
+        w.uiDelegate = self
+        w.isOpaque = false
+        w.backgroundColor = bg
+        w.scrollView.backgroundColor = bg
+        w.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(w)
+        NSLayoutConstraint.activate([
+            w.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            w.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            w.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            w.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
+        web = w
+        return w
+    }
+
+    // MARK: "connect to my computer" screen
+    private func showSetup(prefill: String?, error: String?) {
         web?.removeFromSuperview()
         web = nil
         setupView?.removeFromSuperview()
@@ -49,7 +113,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         field.autocorrectionType = .no
         field.borderStyle = .none
         field.accessibilityIdentifier = "linkField"
-        field.text = UserDefaults.standard.string(forKey: savedKey)
+        field.text = prefill ?? UserDefaults.standard.string(forKey: savedKey)
         field.heightAnchor.constraint(equalToConstant: 44).isActive = true
         let line = UIView()
         line.backgroundColor = UIColor(white: 0.4, alpha: 1)
@@ -68,16 +132,29 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
             var u = (field?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if !u.hasPrefix("http") { u = "https://" + u }
             guard let parsed = URL(string: u), let host = parsed.host, !host.isEmpty else {
-                self.showSetup(error: "That doesn't look like a Nexus link.")
+                self.showSetup(prefill: u, error: "That doesn't look like a Nexus link.")
                 return
             }
             UserDefaults.standard.set(u, forKey: self.savedKey)
-            self.showWeb(u)
+            self.showRemote(u)
+        }, for: .touchUpInside)
+
+        let back = UIButton(type: .system)
+        back.setTitle("Use Nexus on this device instead", for: .normal)
+        back.setTitleColor(.white, for: .normal)
+        back.backgroundColor = UIColor(white: 0.14, alpha: 1)
+        back.layer.cornerRadius = 8
+        back.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        back.accessibilityIdentifier = "standaloneButton"
+        back.addAction(UIAction { [weak self] _ in
+            UserDefaults.standard.removeObject(forKey: self?.savedKey ?? "")
+            self?.showStandalone()
         }, for: .touchUpInside)
 
         var items: [UIView] = [title, heading, help, field, line]
         if let error = error { items.append(label(error, size: 13, color: UIColor.systemRed)) }
         items.append(button)
+        items.append(back)
         let stack = UIStackView(arrangedSubviews: items)
         stack.axis = .vertical
         stack.spacing = 16
@@ -110,42 +187,11 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         return l
     }
 
-    // MARK: the Nexus web app
-    private func showWeb(_ urlString: String) {
-        guard let url = URL(string: urlString), let host = url.host else {
-            showSetup(error: "That doesn't look like a Nexus link.")
-            return
-        }
-        trustedHost = host
-        setupView?.removeFromSuperview()
-        setupView = nil
-        web?.removeFromSuperview()
-
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = []
-        let w = WKWebView(frame: .zero, configuration: config)
-        w.navigationDelegate = self
-        w.uiDelegate = self
-        w.isOpaque = false
-        w.backgroundColor = bg
-        w.scrollView.backgroundColor = bg
-        w.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(w)
-        NSLayoutConstraint.activate([
-            w.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            w.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            w.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            w.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-        ])
-        web = w
-        w.load(URLRequest(url: url))
-    }
-
-    // Nexus makes its own certificate. Accept it only for the computer the user entered.
+    // MARK: web view delegates
+    // Nexus on your computer makes its own certificate. Accept it only for the computer the user entered.
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
                  completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+        if !standalone, challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
            challenge.protectionSpace.host == trustedHost,
            let trust = challenge.protectionSpace.serverTrust {
             completionHandler(.useCredential, URLCredential(trust: trust))
@@ -155,13 +201,16 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        showSetup(error: "Couldn't reach Nexus. Is it running on your computer, with phone access on, on the same Wi-Fi?")
+        if !standalone {
+            showSetup(prefill: UserDefaults.standard.string(forKey: savedKey),
+                      error: "Couldn't reach Nexus. Is it running on your computer, with phone access on, on the same Wi-Fi?")
+        }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if navigationAction.navigationType == .linkActivated, let u = navigationAction.request.url,
-           u.host != trustedHost, u.scheme == "http" || u.scheme == "https" {
+        if let u = navigationAction.request.url, navigationAction.navigationType == .linkActivated,
+           u.scheme == "http" || u.scheme == "https", u.host != trustedHost || standalone {
             UIApplication.shared.open(u)
             decisionHandler(.cancel)
         } else {
@@ -169,7 +218,14 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         }
     }
 
-    // The microphone: allowed only for the Nexus computer (iOS also asks the user the first time).
+    // Links that open in a new tab (target=_blank), such as Google AI Studio, open in Safari.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let u = navigationAction.request.url { UIApplication.shared.open(u) }
+        return nil
+    }
+
+    // The microphone: allowed only for Nexus itself (iOS also asks the user the first time).
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
                  initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) {
