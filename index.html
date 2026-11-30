@@ -63,9 +63,9 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
  <div class="hero">
   <div class="orb"><b></b></div>
   <h1>Your personal AI,<br/><span>running on your PC.</span></h1>
-  <p class="sub">Nexus is a private AI assistant for Windows, macOS and Linux — and your phone. Chat, dictate, say “Nexus” to wake it, and hear natural voices — all offline, with nothing sent to the cloud.</p>
+  <p class="sub">Nexus is a private AI assistant for Windows, macOS, Linux and Android. Chat, dictate, say “Nexus” to wake it, and hear natural voices — all offline, with nothing sent to the cloud.</p>
   <a class="dl" id="dlmain" href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">⬇ Download for Windows</a>
-  <div class="alt">Also for: <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">Windows</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-arm64.zip">macOS (Apple Silicon)</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-linux-x86_64.tar.gz">Linux</a> · <a href="#phone">Android &amp; iPhone</a></div>
+  <div class="alt">Also for: <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">Windows</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-arm64.zip">macOS (Apple Silicon)</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-x86_64.zip">macOS (Intel)</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-linux-x86_64.tar.gz">Linux</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk">Android</a> · <a href="#phone">iPhone</a></div>
   <div class="meta">Free · about 500 MB · single download, no installer<br/>
    Windows SHA-256: <code>24813fd1b039b175b6f587d7268dc466d4affdc7c9edf4d117b4ba4556d3149a</code></div>
  </div>
@@ -80,7 +80,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
    <div class="card"><div class="ic">🗣️</div><h3>Natural voices</h3><p>Four built-in British and American voices that read answers aloud, generated offline on your PC.</p></div>
    <div class="card"><div class="ic">🎨</div><h3>Draws pictures</h3><p>Ask it to draw and it creates an image you can save as an SVG file.</p></div>
    <div class="card"><div class="ic">🔑</div><h3>Sign in with Google, Apple or GitHub</h3><p>Use a social account or a local email login, or just continue as a guest. Your sign-in details stay on your PC.</p></div>
-   <div class="card"><div class="ic">📱</div><h3>On your phone too</h3><p>Open Nexus on Android or iPhone over your Wi-Fi and add it to your home screen. Siri and Google shortcuts work too.</p></div>
+   <div class="card"><div class="ic">📱</div><h3>On your phone too</h3><p>Install the Nexus app on Android, or open Nexus on any phone over your Wi-Fi and add it to your home screen. Siri and Google shortcuts work too.</p></div>
   </div>
  </section>
 
@@ -94,7 +94,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   </ol>
   <div style="height:26px"></div>
   <div class="req">
-   <div><b>System</b>Windows 10/11 (64-bit), macOS on Apple Silicon, or Linux x86_64</div>
+   <div><b>System</b>Windows 10/11 (64-bit), macOS (Apple Silicon or Intel), Linux x86_64, or Android 7+ as a remote screen</div>
    <div><b>Memory</b>8 GB RAM or more (more for bigger models)</div>
    <div><b>Disk</b>About 500 MB for Nexus, plus your models</div>
    <div><b>Requires</b>Ollama with at least one model</div>
@@ -105,11 +105,11 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <h2>Android, iPhone and tablets</h2>
   <p class="lead">Your phone becomes a screen for Nexus running on your computer — chats, voice and AI stay on your own PC.</p>
   <ol class="steps">
-   <li><div><b>Turn on phone access on your computer</b><span>Open Nexus → <b>Tutorial</b> → “Turn on phone access”, then restart Nexus. Allow it through the firewall on <b>private networks</b> if asked.</span></div></li>
-   <li><div><b>Open your private link on the phone</b><span>The Tutorial page shows a link for your phone (same Wi-Fi). Your phone will warn that the connection isn’t private, because Nexus makes its own certificate. Choose <b>Advanced → Proceed</b>. This is needed for the microphone.</span></div></li>
-   <li><div><b>Add it to your home screen</b><span>Chrome menu → <b>Add to Home screen</b> / <b>Install app</b> (Safari on iPhone: Share → Add to Home Screen).</span></div></li>
+   <li><div><b>Turn on phone access on your computer</b><span>Open Nexus → <b>Tutorial</b> → “Turn on phone access”, then restart Nexus. Allow it through the firewall on <b>private networks</b> if asked. The Tutorial page then shows a private link for your phone.</span></div></li>
+   <li><div><b>Android: install the Nexus app</b><span><a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk">Download Nexus-android.apk</a> on your phone and open it. Android will ask you to allow installs from your browser (one time), and Google Play Protect may warn that the app is from an unknown developer — Nexus is not on the Play Store. Open the app and paste the private link.</span></div></li>
+   <li><div><b>iPhone, or no app: use the browser</b><span>Open the private link in your phone’s browser, choose <b>Advanced → Proceed</b> when it warns the connection isn’t private (Nexus makes its own certificate; this is needed for the microphone), then <b>Add to Home Screen</b>.</span></div></li>
   </ol>
-  <p class="lead" style="margin-top:16px">Your computer must be on, with Nexus running, and on the same Wi-Fi. There is no separate Android app file.</p>
+  <p class="lead" style="margin-top:16px">Your computer must be on, with Nexus running, and on the same Wi-Fi as your phone.</p>
  </section>
 
  <section id="faq">
@@ -118,7 +118,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <details><summary>Windows says “Windows protected your PC”, or blocks Nexus. Is it safe?</summary><p>Nexus isn’t code-signed yet, so Windows SmartScreen warns about any new unsigned program. Choose <b>More info → Run anyway</b>. If <b>Smart App Control</b> is on (Windows Security → App &amp; browser control), Windows blocks unsigned programs completely and offers no “Run anyway”; until Nexus is signed, those PCs can use the phone/web option from another device or stay with SmartScreen only. You can verify the file is untouched by comparing its SHA-256 checksum, shown above, with the downloaded file (<code>Get-FileHash Nexus.exe</code> in PowerShell).</p></details>
   <details><summary>How do the Google, Apple and GitHub sign-in buttons work?</summary><p><b>GitHub works out of the box</b>: click it, enter the code GitHub shows you, and you are in. Google and Apple need a short one-time setup the first time (a free app ID from Google; Apple needs a paid developer account and an https address), saved only on your PC. Email login and guest mode need no setup.</p></details>
   <details><summary>Does Nexus send my chats anywhere?</summary><p>No. The AI, speech recognition and voices all run on your PC. Chats, accounts and settings are stored in your own browser.</p></details>
-  <details><summary>macOS says Nexus can’t be opened</summary><p>Nexus isn’t signed with an Apple developer certificate yet. Right-click (or Control-click) <b>Nexus</b> → <b>Open</b> → <b>Open</b>. If macOS still refuses, run <code>xattr -cr Nexus.app</code> in Terminal. The macOS build is for Apple Silicon Macs (M1 and later).</p></details>
+  <details><summary>macOS says Nexus can’t be opened</summary><p>Nexus isn’t signed with an Apple developer certificate yet. Right-click (or Control-click) <b>Nexus</b> → <b>Open</b> → <b>Open</b>. If macOS still refuses, run <code>xattr -cr Nexus.app</code> in Terminal. Use the Apple Silicon download for M1 and later Macs, and the Intel download for older Macs.</p></details>
   <details><summary>Do I need internet?</summary><p>Only once, to install Ollama and download a model. After that Nexus works fully offline.</p></details>
   <details><summary>Which model should I use?</summary><p>A small model such as <code>qwen2.5:1.5b</code> is fast on any PC. Larger models answer better but need more memory and are slower. Switch any time from the model menu at the top of the chat.</p></details>
   <details><summary>Can I use it on my phone?</summary><p>Yes — see “Android, iPhone and tablets” above. Nexus runs on your computer and your phone opens it over your Wi-Fi. The Tutorial page also shows Siri and Google Assistant shortcuts.</p></details>
@@ -129,7 +129,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
 const ua=navigator.userAgent,m=document.getElementById('dlmain');
 if(/Mac/.test(ua)&&!/iPhone|iPad/.test(ua)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-arm64.zip';m.textContent='⬇ Download for macOS'}
 else if(/Linux/.test(ua)&&!/Android/.test(ua)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-linux-x86_64.tar.gz';m.textContent='⬇ Download for Linux'}
-else if(/Android|iPhone|iPad/.test(ua)){m.href='#phone';m.textContent='📱 Set up on your phone'}
+else if(/Android|iPhone|iPad/.test(ua)){if(/Android/.test(ua)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk';m.textContent='⬇ Download for Android'}else{m.href='#phone';m.textContent='📱 Set up on your iPhone'}}
 </script>
 </body>
 </html>
