@@ -1,6 +1,6 @@
 name: Test the Android app
 
-# Installs the released APK in a virtual Android phone, connects it to a stand-in Nexus
+# Installs the released APK in a virtual Android phone, connects it to a stand-in NexAi
 # server over self-signed HTTPS, and checks the page loads and the microphone is granted.
 on:
   workflow_dispatch:
@@ -26,9 +26,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Get the released APK
-        run: gh release download "${{ inputs.tag }}" --pattern Nexus-android.apk --dir apk --repo "${{ github.repository }}"
+        run: gh release download "${{ inputs.tag }}" --pattern NexAi-android.apk --dir apk --repo "${{ github.repository }}"
 
-      - name: Start the stand-in Nexus server (HTTPS, self-signed)
+      - name: Start the stand-in NexAi server (HTTPS, self-signed)
         run: |
           mkdir -p out
           openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 2 -subj "/CN=localhost" 2>/dev/null
@@ -43,7 +43,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
-          script: bash android/test/run_test.sh apk/Nexus-android.apk
+          script: bash android/test/run_test.sh apk/NexAi-android.apk
 
       - name: Check results
         if: always()

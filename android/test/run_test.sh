@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the Android emulator job:  bash android/test/run_test.sh path/to/Nexus-android.apk
+# Runs inside the Android emulator job:  bash android/test/run_test.sh path/to/NexAi-android.apk
 #  1. first launch: the bundled standalone app (no computer needed)  2. "connect to my computer" via a nexus:// link
 set -uxo pipefail
 APK="$1"; OUT=out; mkdir -p "$OUT"

@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" href="icon-192.png"/>
 <link rel="apple-touch-icon" href="icon-192.png"/>
 <meta name="mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-title" content="Nexus"/>
-<title>N.E.X.U.S</title>
+<meta name="apple-mobile-web-app-title" content="NexAi"/>
+<title>NexAi</title>
 <style>
 :root{--bg:#080b11;--card:#0d1219;--fg:#eaf0f3;--muted:#8a96a6;--border:#1e2630;--input:#1e2630;--sec:#1b2230;--primary:hsl(172 82% 48%);--pfg:#07090f;--radius:.85rem;
 --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--body:Inter,ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
@@ -197,7 +197,7 @@ const $=s=>document.querySelector(s);
 const ACCENTS={teal:"hsl(172 82% 48%)",blue:"hsl(205 90% 58%)",purple:"hsl(264 60% 68%)",amber:"hsl(43 80% 62%)",pink:"hsl(340 70% 62%)",green:"hsl(145 60% 52%)"};
 const PROMPTS=[["EXPLAIN","Explain how neural networks actually learn, in plain English."],["WRITE","Write a firm but friendly email chasing an overdue invoice from a client."],["PLAN","Plan a focused 7-day launch plan for a small product."],["DECIDE","I'm choosing between two job offers. What should I weigh up?"],["DRAW","Draw me a moody neon-lit London street at night, rain on the pavement."],["CODE","Write a Python script that renames every photo in a folder by date."]];
 const ASSISTANTS=[
- {id:"nexus",name:"Nexus",tag:"General assistant",icon:"",color:"",ph:"Message Nexus",system:"",web:false,foot:"Nexus can make mistakes. Check important info.",prompts:PROMPTS},
+ {id:"nexus",name:"NexAi",tag:"General assistant",icon:"",color:"",ph:"Message NexAi",system:"",web:false,foot:"NexAi can make mistakes. Check important info.",prompts:PROMPTS},
  {id:"lens",name:"Neura Lens",tag:"Image studio",icon:"✺",color:"#b57bff",ph:"Describe the image you want…",image:true,web:false,foot:"AI-generated images can contain mistakes",
   intro:"Describe the picture you want and I'll make it — a rain-soaked street, a clean product shot, a character, a logo mark. Refine it out loud and I'll draw the next one.",
   system:"You are Neura Lens, an image studio. Turn the user's description into a picture. Keep any words short: one sentence about what you made, then offer one way to refine it.",
@@ -221,7 +221,7 @@ const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 let S={user:LS.get("nx_session",null),chats:LS.get("nx_chats",[]),cur:null,busy:false,abort:null,settings:LS.get("nx_settings",{theme:"dark",accent:"teal",speak:false,rate:1,wake:false}),models:[],model:LS.get("nx_model","")};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 S.pending=[];S.q="";S.groups=[];S.gemini=null;S.assistant=LS.get("nx_assistant","nexus");
-let ENV={server:false};   /* server = the Nexus desktop app (or a paired computer) is reachable */
+let ENV={server:false};   /* server = the NexAi desktop app (or a paired computer) is reachable */
 async function detectEnv(){try{const r=await fetch("/api/tags",{cache:"no-store"});const j=await r.json();ENV.server=Array.isArray(j.models)}catch{ENV.server=false}}
 /* WebViews ignore alert(); show a toast instead, and use our own dialogs for confirm/prompt */
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=String(m);document.body.appendChild(t);setTimeout(()=>t.remove(),4500)}
@@ -266,7 +266,7 @@ function logout(){S.user=null;localStorage.removeItem("nx_session");go("login")}
 /* ---------- social sign-in (Google / Apple / GitHub) ---------- */
 const PROV={google:"Google",apple:"Apple",github:"GitHub"};
 const SETUP={
- github:{fields:[["client_id","Client ID","Ov23li…"]],steps:['Open <b>github.com/settings/developers</b> → <b>New OAuth App</b>.','Name it Nexus; set Homepage URL and Callback URL to <b>http://127.0.0.1:8765</b>.','After creating it, tick <b>Enable Device Flow</b>, then copy the <b>Client ID</b>.']},
+ github:{fields:[["client_id","Client ID","Ov23li…"]],steps:['Open <b>github.com/settings/developers</b> → <b>New OAuth App</b>.','Name it NexAi; set Homepage URL and Callback URL to <b>http://127.0.0.1:8765</b>.','After creating it, tick <b>Enable Device Flow</b>, then copy the <b>Client ID</b>.']},
  google:{fields:[["client_id","Client ID","123…apps.googleusercontent.com"],["client_secret","Client secret","GOCSPX-…"]],steps:['Open <b>console.cloud.google.com</b> → APIs &amp; Services → <b>Credentials</b> → Create credentials → <b>OAuth client ID</b>.','Application type: <b>Web application</b>.','Add this Authorised redirect URI: <div class="code">http://127.0.0.1:8765/auth/google/callback</div>','Copy the Client ID and Client secret here.']},
  apple:{fields:[["client_id","Services ID","com.example.nexus"],["team_id","Team ID","ABCDE12345"],["key_id","Key ID","XYZ123ABCD"],["redirect_uri","HTTPS redirect URL","https://your-domain.com/auth/apple/callback"],["private_key","Private key (.p8 contents)","-----BEGIN PRIVATE KEY-----…",1]],steps:['Needs a paid <b>Apple Developer</b> account. Create a <b>Services ID</b> with “Sign in with Apple” enabled, and a <b>Key</b> (download the .p8).','Apple only allows <b>https</b> redirect URLs, never localhost. Point an https address at this PC (for example a tunnel) so it forwards to <div class="code">http://127.0.0.1:8765/auth/apple/callback</div>','Paste the details below.']}};
 function dlg(html){closeDlg();const o=document.createElement("div");o.className="ovl";o.id="ovl";o.onclick=e=>{if(e.target===o)closeDlg()};o.innerHTML=`<div class="dlg">${html}</div>`;document.body.appendChild(o)}
@@ -280,7 +280,7 @@ async function saveSetup(p){const values={};for(const f of SETUP[p].fields)value
  await fetch("/auth/config",{method:"POST",body:JSON.stringify({provider:p,values})});closeDlg();oauth(p)}
 function finishLogin(u){closeDlg();S.user={email:u.email||u.name||PROV[u.provider]+" user",name:u.name,provider:u.provider};LS.set("nx_session",S.user);go("home")}
 async function oauth(p){
- let cfg;try{cfg=await(await fetch("/auth/providers")).json()}catch{return alert("Sign-in needs the Nexus app (Nexus.exe) to be running.")}
+ let cfg;try{cfg=await(await fetch("/auth/providers")).json()}catch{return alert("Sign-in needs the NexAi app (NexAi.exe) to be running.")}
  if(!cfg[p])return setupDialog(p);
  window._oauthAbort=false;
  const r=await(await fetch(`/auth/${p}/start`,{method:"POST"})).json();
@@ -301,7 +301,7 @@ async function oauth(p){
   if(d.done)return finishLogin(d.user);if(d.error&&d.error!=="expired")return dlg(`<h3>Sign-in failed</h3><p>${esc(d.error)}</p><div class="row2"><button class="btn-o" onclick="closeDlg()">Close</button></div>`)}
 }
 /* ---------- chats + markdown ---------- */
-const save=()=>{try{let budget=2.5e6;const keep=new Set();   /* keep the newest pictures Nexus drew, drop photos you attached */
+const save=()=>{try{let budget=2.5e6;const keep=new Set();   /* keep the newest pictures NexAi drew, drop photos you attached */
  for(const c of S.chats)for(const m of [...c.messages].reverse())if(m.role==="assistant"&&m.images){const z=m.images.reduce((a,i)=>a+i.data.length,0);if(budget>=z){budget-=z;keep.add(m)}}
  LS.set("nx_chats",S.chats.map(c=>({...c,messages:c.messages.map(m=>m.images&&!keep.has(m)?{role:m.role,content:m.content,imgCount:m.images.length}:m)})))}catch(e){}};
 function setAssistant(id){S.assistant=id;LS.set("nx_assistant",id);S.cur=null;S.pending=[];go("home");render()}
@@ -311,12 +311,12 @@ function openChat(id){S.cur=id;const c=curChat();if(c&&c.a){S.assistant=c.a;LS.s
 async function renameChat(id){const c=S.chats.find(x=>x.id===id);const t=await uiPrompt("Rename chat",c.title);if(t&&t.trim()){c.title=t.trim().slice(0,60);save();render()}}
 async function delChat(id){if(!await uiConfirm("Delete this chat?"))return;S.chats=S.chats.filter(c=>c.id!==id);if(S.cur===id)S.cur=null;save();render()}
 async function delAll(){if(await uiConfirm("Delete all chats?","Delete all")){S.chats=[];S.cur=null;save();render()}}
-function exportChat(){const c=curChat();if(!c)return;const md=c.messages.map(m=>`**${m.role==="user"?"You":"Nexus"}:** ${m.content}`).join("\n\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([`# ${c.title}\n\n${md}\n`],{type:"text/markdown"}));a.download=(c.title||"chat").replace(/[^\w-]+/g,"_")+".md";a.click()}
+function exportChat(){const c=curChat();if(!c)return;const md=c.messages.map(m=>`**${m.role==="user"?"You":"NexAi"}:** ${m.content}`).join("\n\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([`# ${c.title}\n\n${md}\n`],{type:"text/markdown"}));a.download=(c.title||"chat").replace(/[^\w-]+/g,"_")+".md";a.click()}
 function greeting(){const h=new Date().getHours();return h<12?"Good morning.":h<18?"Good afternoon.":"Good evening."}
 function codeBlock(b){const lang=b.lang,code=b.code;
  if(lang==="svg"&&/<\/svg>/i.test(code)){/* <img> never runs scripts, so model SVG is safe to show */
   const u="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(code.trim());
-  return `<div class="art"><img alt="Nexus drawing" src="${u}"/><a download="nexus-drawing.svg" href="${u}">Save SVG</a></div>`}
+  return `<div class="art"><img alt="NexAi drawing" src="${u}"/><a download="nexai-drawing.svg" href="${u}">Save SVG</a></div>`}
  return `<div class="cb"><div class="cbh"><span>${esc(lang||"code")}</span><button onclick="copyCode(this)">Copy</button></div><pre>${esc(code.replace(/\n$/,""))}</pre></div>`}
 function copyCode(b){copyText(b.closest(".cb").querySelector("pre").textContent);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)}
 /* small, safe markdown: everything is escaped first, then a few patterns are turned into tags */
@@ -358,7 +358,7 @@ function speakOne(t){return new Promise(res=>{let fin=false,audio=null;const don
  if(S.settings.device||!ENV.server)return dev();
  fetch("/tts?voice="+(S.settings.voice||"gb-m"),{method:"POST",body:JSON.stringify({text:t})}).then(r=>{if(!r.ok)throw 0;return r.blob()})
   .then(b=>{if(fin)return;const url=URL.createObjectURL(b);audio=new Audio(url);audio.playbackRate=S.settings.rate;audio.onended=audio.onerror=()=>{URL.revokeObjectURL(url);done()};return audio.play()}).catch(dev)})}
-const spokenText=t=>t.replace(/```[\s\S]*?```/g," ").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/[*_`#>~|]+/g,"").replace(/\s+/g," ").trim();
+const spokenText=t=>t.replace(/NexAi/g,"Nex A I").replace(/```[\s\S]*?```/g," ").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/[*_`#>~|]+/g,"").replace(/\s+/g," ").trim();
 function speak(text){stopSpeaking();sqAdd(spokenText(text))}
 /* cut finished sentences off the front of a streaming reply */
 function takeSentences(buf){const out=[];let start=0,i=0;
@@ -412,9 +412,9 @@ async function wakeStart(){
  try{while(wakeGen===gen&&S.settings.wake&&!dictating&&!S.speaking&&!S.busy){
    const a=await listen({maxMs:4000,waitMs:1500,silenceMs:600,cancel:()=>wakeGen!==gen});
    if(wakeGen!==gen)break;
-   if(a){const raw=await stt(a),m=raw.match(/\b(nexus|nexis|nex us|next us)\b[\s,.:;!?-]*/i);
+   if(a){const raw=await stt(a),m=raw.match(/\b(nexai|nex ai|nex a i|next ai|next a i|nexus|nexis|nex us|next us)\b[\s,.:;!?-]*/i);
     if(wakeGen===gen&&m){wakeOn=false;wakeGen++;
-     const rest=raw.slice(m.index+m[0].length).trim();   /* "Nexus, what's the weather" said in one breath */
+     const rest=raw.slice(m.index+m[0].length).trim();   /* "NexAi, what's the weather" said in one breath */
      if(rest.split(/\s+/).filter(Boolean).length>=2){const t=$("#ta");if(t)t.value=rest;return send()}
      return dictate(true)}}}}
  catch{S.settings.wake=false;LS.set("nx_settings",S.settings)}
@@ -426,13 +426,13 @@ function webWakeStop(){if(webWake){webWake.onend=null;try{webWake.stop()}catch{}
 function wakeWebStart(){
  if(!SRAPI||webWake||ENV.server||!S.settings.wake||VM.on||S.speaking||S.busy||!S.user||route().split("?")[0]!=="home")return;
  const r=new SRAPI();r.continuous=true;r.interimResults=true;r.lang="en-US";webWake=r;
- r.onresult=e=>{const raw=[...e.results].slice(e.resultIndex).map(x=>x[0].transcript).join(" "),m=raw.match(/\b(nexus|nexis|nex us|next us)\b[\s,.:;!?-]*/i);
+ r.onresult=e=>{const raw=[...e.results].slice(e.resultIndex).map(x=>x[0].transcript).join(" "),m=raw.match(/\b(nexai|nex ai|nex a i|next ai|next a i|nexus|nexis|nex us|next us)\b[\s,.:;!?-]*/i);
   if(!m)return;const rest=raw.slice(m.index+m[0].length).trim();webWakeStop();
   if(rest.split(/\s+/).filter(Boolean).length>=2)send(rest);else startVoiceMode()};
  r.onend=()=>{webWake=null;if(S.settings.wake)setTimeout(wakeWebStart,500)};r.onerror=()=>{};
  try{r.start()}catch{webWake=null}}
 /* ---------- AI models: Gemini (cloud, free key) and Ollama (this computer) ---------- */
-const CLOUD_URL="";   /* Nexus Cloud address - filled in when the service is deployed */
+const CLOUD_URL="https://nexai-cloud.santi-garciax-a2c.workers.dev";   /* NexAi Cloud address - filled in when the service is deployed */
 const CBASE=()=>(localStorage.getItem("nx_cloud_base")||CLOUD_URL).replace(/\/$/,"");
 const CLOUD=()=>!!CBASE();
 try{if(window.Notification&&Notification.permission==="default")setTimeout(()=>{if(CLOUD()&&location.protocol!=="file:")Notification.requestPermission().catch(()=>{})},20000)}catch{}
@@ -455,12 +455,12 @@ async function gemModels(){const r=await gFetch("/v1beta/models?pageSize=200");i
  S.gemImage=raw.filter(m=>/image/i.test(m.name)&&!/live|audio|tts/i.test(m.name)).map(m=>({id:m.name,label:m.displayName||m.name}));
  return raw.filter(m=>!bad.test(m.name)).map(m=>({id:m.name,label:(m.displayName||m.name.replace("models/",""))})).sort((a,b)=>rank(a.id)-rank(b.id)||b.id.localeCompare(a.id))}
 function parseModel(id){id=id||"";return id.startsWith("site:")?{p:"site",name:id.slice(5)}:id.startsWith("cloud:")?{p:"cloud",name:id.slice(6)}:id.startsWith("gemini:")?{p:"gemini",name:id.slice(7)}:{p:"local",name:id.replace(/^local:/,"")}}
-const modelLabel=id=>parseModel(id).p==="site"?"Nexus site":parseModel(id).p==="cloud"?"Nexus Cloud":parseModel(id).name.replace("models/","");
+const modelLabel=id=>parseModel(id).p==="site"?"Base44 site":parseModel(id).p==="cloud"?"NexAi Cloud":parseModel(id).name.replace("models/","");
 async function loadModels(){
  S.groups=[];
  if(ENV.server){try{const j=await(await fetch("/api/tags")).json();const n=(j.models||[]).map(m=>m.name);if(n.length)S.groups.push({label:"On this computer (private)",items:n.map(x=>({id:"local:"+x,label:x}))})}catch{}}
- if(SKEY())S.groups.push({label:"Your Nexus site",items:[{id:"site:nexus",label:"Nexus site (your Base44 app)"}]});
- if(CLOUD())S.groups.push({label:"Nexus Cloud (free, no setup)",items:[{id:"cloud:nexus",label:"Nexus (cloud)"}]});
+ if(SKEY())S.groups.push({label:"Your Base44 site",items:[{id:"site:nexus",label:"Base44 site"}]});
+ if(CLOUD())S.groups.push({label:"NexAi Cloud (free, no setup)",items:[{id:"cloud:nexus",label:"NexAi (cloud)"}]});
  if(GKEY()){try{if(!S.gemini)S.gemini=await gemModels();S.geminiErr=null}catch(e){S.geminiErr=e.message}
   if(S.gemini?.length)S.groups.push({label:"Google Gemini (cloud, free key)",items:S.gemini.map(m=>({id:"gemini:"+m.id,label:m.label}))})}
  const all=S.groups.flatMap(g=>g.items.map(i=>i.id));
@@ -494,47 +494,47 @@ async function geminiImage(model,history,system,signal,ai){
  const j=await r.json(),parts=j.candidates?.[0]?.content?.parts||[];
  for(const p of parts){const d=p.inlineData||p.inline_data;if(d&&/^image\//.test(d.mimeType||d.mime_type||""))(ai.images=ai.images||[]).push({mime:d.mimeType||d.mime_type,data:d.data});else if(p.text)ai.content+=p.text}
  if(!ai.images?.length){const e=new Error("The image model didn't return a picture.");e.noImage=true;throw e}}
-/* ---- Nexus Cloud: the hosted service. Each device gets its own token; the Gemini key never leaves the service. ---- */
+/* ---- NexAi Cloud: the hosted service. Each device gets its own token; the Gemini key never leaves the service. ---- */
 async function cloudToken(){let t=LS.get("nx_cloud_token","");
- if(!t){let r;try{r=await fetch(CBASE()+"/v1/register",{method:"POST"})}catch{throw new Error("Can't reach Nexus Cloud. Check your internet connection.")}
-  if(!r.ok){let m="";try{m=(await r.json()).message}catch{}throw new Error(m||"Nexus Cloud isn't available right now.")}
+ if(!t){let r;try{r=await fetch(CBASE()+"/v1/register",{method:"POST"})}catch{throw new Error("Can't reach NexAi Cloud. Check your internet connection.")}
+  if(!r.ok){let m="";try{m=(await r.json()).message}catch{}throw new Error(m||"NexAi Cloud isn't available right now.")}
   t=(await r.json()).token;LS.set("nx_cloud_token",t)}return t}
 async function cloudFetch(path,o={}){
  const go=async()=>fetch(CBASE()+path,{...o,headers:{...(o.headers||{}),Authorization:"Bearer "+await cloudToken()}});
- let r;try{r=await go()}catch(e){if(!(e instanceof TypeError))throw e;throw new Error("Can't reach Nexus Cloud. Check your internet connection.")}
+ let r;try{r=await go()}catch(e){if(!(e instanceof TypeError))throw e;throw new Error("Can't reach NexAi Cloud. Check your internet connection.")}
  if(r.status===401){LS.set("nx_cloud_token","");r=await go()}return r}
-async function cloudErr(r){let m="";try{m=(await r.json()).message||""}catch{}return new Error(m||"Nexus Cloud error ("+r.status+").")}
+async function cloudErr(r){let m="";try{m=(await r.json()).message||""}catch{}return new Error(m||"NexAi Cloud error ("+r.status+").")}
 async function cloudStream(model,history,system,signal,onText,x){
  const r=await cloudFetch("/v1/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system,contents:toContents(history),...(x&&x.web?{web:true}:{}),...(x&&x.agent?{agent:true}:{})})});
  if(!r.ok)throw await cloudErr(r);onText(sourcesText(await readSse(r,onText),x))}
-/* ---- Your Nexus site: questions go to your Base44 app (its nexusAsk service) and its answer is read here ---- */
+/* ---- Your Base44 site: questions go to your Base44 app (its nexusAsk service) and its answer is read here ---- */
 function siteQuestion(history,system){
  const turns=history.slice(-9);const last=turns[turns.length-1];
  const voice=/spoken voice conversation/.test(system||"")?"(Answer in short spoken sentences, no formatting.) ":"";
  if(turns.length<2)return voice+(last.content||"");
- const ctx=turns.slice(0,-1).map(m=>(m.role==="user"?"User: ":"Nexus: ")+(m.content||"").slice(0,600)).join("\n");
+ const ctx=turns.slice(0,-1).map(m=>(m.role==="user"?"User: ":"NexAi: ")+(m.content||"").slice(0,600)).join("\n");
  return voice+"Conversation so far:\n"+ctx+"\n\nUser: "+(last.content||"")}
 async function siteAsk(question,signal){
  let r;try{r=await fetch(SITE()+"/functions/nexusAsk",{method:"POST",signal,headers:{"Content-Type":"application/json","x-nexus-key":SKEY()},body:JSON.stringify({q:question})})}
- catch(e){if(e.name==="AbortError")throw e;throw new Error("Couldn't reach your Nexus site. Check your internet connection and the site address in Settings.")}
- if(r.status===401||r.status===403)throw new Error("Your Nexus site didn't accept the key. Check it in Settings → AI models → Your Nexus site.");
- if(!r.ok)throw new Error("Your Nexus site answered with an error ("+r.status+").");
- let j;try{j=await r.json()}catch{throw new Error("Your Nexus site sent a reply Nexus couldn't read.")}
+ catch(e){if(e.name==="AbortError")throw e;throw new Error("Couldn't reach your Base44 site. Check your internet connection and the site address in Settings.")}
+ if(r.status===401||r.status===403)throw new Error("Your Base44 site didn't accept the key. Check it in Settings → AI models → Your Base44 site.");
+ if(!r.ok)throw new Error("Your Base44 site answered with an error ("+r.status+").");
+ let j;try{j=await r.json()}catch{throw new Error("Your Base44 site sent a reply NexAi couldn't read.")}
  const t=j.reply??j.answer??j.response??j.text??j.message??(typeof j==="string"?j:"");
- if(!String(t).trim())throw new Error("Your Nexus site sent an empty answer.");
+ if(!String(t).trim())throw new Error("Your Base44 site sent an empty answer.");
  return String(t)}
 async function siteStream(model,history,system,signal,onText,x){
- if(history.some(m=>m.images?.length))throw new Error("Your Nexus site can't read photos. Pick another model from the menu to ask about a picture.");
+ if(history.some(m=>m.images?.length))throw new Error("Your Base44 site can't read photos. Pick another model from the menu to ask about a picture.");
  onText(await siteAsk((x&&x.persona?"(Act as "+x.persona+".) ":"")+siteQuestion(history,system),signal))}
 async function saveSite(){const url=($("#su")?.value||"").trim().replace(/\/$/,""),key=($("#sk")?.value||"").trim(),msg=t=>{const m=$("#smsg");if(m)m.textContent=t};
  if(url&&!/^https:\/\//.test(url))return msg("The site address must start with https://");
  if(!key&&!SKEY())return msg("Paste your site key first.");
  const oldU=LS.get("nx_site_url",""),oldK=SKEY();
  LS.set("nx_site_url",url);if(key)LS.set("nx_site_key",key);msg("Asking your site a test question…");
- try{const a=await siteAsk("Reply with just the word: ready");msg("");await loadModels();toast("Nexus site connected ✓");render()}
+ try{const a=await siteAsk("Reply with just the word: ready");msg("");await loadModels();toast("Base44 site connected ✓");render()}
  catch(e){LS.set("nx_site_url",oldU);LS.set("nx_site_key",oldK);msg(e.message)}}
-async function removeSite(){if(!await uiConfirm("Remove your Nexus site key from this device?","Remove"))return;LS.set("nx_site_key","");await loadModels();render()}
-const SYS="You are Nexus, a helpful, concise and friendly personal AI assistant. Use simple Markdown when it helps (lists, **bold**, code blocks). ";
+async function removeSite(){if(!await uiConfirm("Remove your Base44 site key from this device?","Remove"))return;LS.set("nx_site_key","");await loadModels();render()}
+const SYS="You are NexAi, a helpful, concise and friendly personal AI assistant. Use simple Markdown when it helps (lists, **bold**, code blocks). ";
 const DRAW=/^\s*(please\s+)?(draw|paint|sketch|illustrate|design|create an? (image|picture|logo|icon))\b/i;
 async function saveGeminiKey(inputId){const el=document.getElementById(inputId),k=(el?.value||"").trim(),msg=t=>{const m=$("#gmsg");if(m)m.textContent=t};
  if(!k)return msg("Paste your key first.");
@@ -544,12 +544,12 @@ async function saveGeminiKey(inputId){const el=document.getElementById(inputId),
 async function removeGeminiKey(){if(!await uiConfirm("Remove your Gemini key from this device?","Remove"))return;LS.set("nx_gemini_key","");S.gemini=null;await loadModels();render()}
 function needSetup(){welcomeDialog()}
 function welcomeDialog(){
- dlg(`<h3>Let's get Nexus thinking</h3><p>Nexus needs an AI model. Pick one:</p>
+ dlg(`<h3>Let's get NexAi thinking</h3><p>NexAi needs an AI model. Pick one:</p>
  <div class="opt2"><b>Google Gemini — free</b><p>Fast cloud AI. Needs a free key from Google (about a minute). Your messages are sent to Google, and the free tier may use them to improve Google's products.</p>
  <ol><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Open Google AI Studio</a>, sign in, and choose <b>Create API key</b>.</li><li>Copy the key and paste it here:</li></ol>
  <input class="f" id="gk" type="password" placeholder="AIza…" autocomplete="off"/><div class="err" id="gmsg"></div><button class="btn-p" style="margin-top:10px" onclick="saveGeminiKey('gk')">Save &amp; start</button></div>
- ${ENV.server?`<div class="opt2"><b>On this computer — private</b><p>Runs on your PC with Ollama, no internet. Install Ollama from ollama.com, run <code>ollama pull qwen2.5:1.5b</code>, then reopen Nexus.</p></div>`:""}
- ${window.NexusApp?`<div class="opt2"><b>Use my computer</b><p>Connect this app to Nexus running on your own computer.</p><button class="btn-o" onclick="NexusApp.connectComputer()">Connect to my computer</button></div>`:""}
+ ${ENV.server?`<div class="opt2"><b>On this computer — private</b><p>Runs on your PC with Ollama, no internet. Install Ollama from ollama.com, run <code>ollama pull qwen2.5:1.5b</code>, then reopen NexAi.</p></div>`:""}
+ ${window.NexusApp?`<div class="opt2"><b>Use my computer</b><p>Connect this app to NexAi running on your own computer.</p><button class="btn-o" onclick="NexusApp.connectComputer()">Connect to my computer</button></div>`:""}
  <div class="row2"><button class="btn-o" onclick="closeDlg()">Later</button></div>`)}
 /* ---------- VOICE MODE: a hands-free spoken conversation (listen -> think -> speak -> listen ...) ---------- */
 const VOICE_RULE="This is a spoken voice conversation: answer in short, natural spoken sentences. Do not use Markdown, lists, code, links or emoji. ";
@@ -623,7 +623,7 @@ async function runChat(c,opts={}){
   let done=false;
   if(A.image&&p==="gemini"&&S.gemImage&&S.gemImage.length){   /* real pictures from a Gemini image model */
    try{await geminiImage(S.gemImage[0].id,c.messages.slice(0,-1),A.system,S.abort.signal,ai);done=true;paintLast(ai.content)}
-   catch(e){if(!e.noImage)throw e;ai.content="";ai.images=null;toast("This key can't make photo-style pictures, so Nexus is drawing it as vector art instead.")}}
+   catch(e){if(!e.noImage)throw e;ai.content="";ai.images=null;toast("This key can't make photo-style pictures, so NexAi is drawing it as vector art instead.")}}
   if(!done)await(p==="site"?siteStream:p==="cloud"?cloudStream:p==="gemini"?geminiStream:ollamaStream)(name,c.messages.slice(0,-1),system,S.abort.signal,onT,x)}
  catch(e){if(e.name!=="AbortError"){ai.content+=(ai.content?"\n\n":"")+"⚠ "+(e.message||e);paintLast(ai.content)}}
  S.busy=false;save();updateSend();render();
@@ -650,7 +650,7 @@ function shell(inner){const q=(S.q||"").toLowerCase(),list=S.chats.filter(c=>!q|
  <div id="main">${inner}</div>`}
 function msgHtml(m,i,last){const u=m.role==="user";
  const imgs=(m.images||[]).map(im=>`<img class="att" alt="attached image" src="data:${im.mime};base64,${im.data}"/>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} image${m.imgCount>1?"s":""} attached</div>`:"");
- const aimgs=(m.images||[]).map(im=>`<img class="mimg" alt="picture from Nexus" src="data:${im.mime};base64,${im.data}"/><a class="imgsave" download="nexus-image.${(im.mime.split("/")[1]||"png").replace("jpeg","jpg")}" href="data:${im.mime};base64,${im.data}">⬇ Save picture</a>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} picture${m.imgCount>1?"s":""}</div>`:"");
+ const aimgs=(m.images||[]).map(im=>`<img class="mimg" alt="picture from NexAi" src="data:${im.mime};base64,${im.data}"/><a class="imgsave" download="nexai-image.${(im.mime.split("/")[1]||"png").replace("jpeg","jpg")}" href="data:${im.mime};base64,${im.data}">⬇ Save picture</a>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} picture${m.imgCount>1?"s":""}</div>`:"");
  if(u)return `<div class="msg user"><div class="mc">${imgs}${m.content?`<div class="body">${esc(m.content).replace(/\n/g,"<br>")}</div>`:""}</div></div>`;
  const A=curA(),av=A.id==="nexus"?`<div class="av"><i></i></div>`:`<div class="av tinted" style="--ac:${A.color}">${esc(A.icon)}</div>`;
  return `<div class="msg ai">${av}<div class="mc">${aimgs}<div class="body">${md(m.content)}</div>
@@ -658,33 +658,33 @@ function msgHtml(m,i,last){const u=m.role==="user";
 function homeView(){const c=curChat(),A=curA();
  const body=c?`<div class="col">${c.messages.map((m,i)=>msgHtml(m,i,i===c.messages.length-1)).join("")}</div>`
  :(A.id!=="nexus"?`<div class="col hero"><div class="aorb" style="--ac:${A.color}">${esc(A.icon)}</div><h2>${esc(A.name)}</h2><p>${esc(A.intro)}</p>${A.image&&!(S.gemImage&&S.gemImage.length)?`<p class="note" style="margin:-10px auto 18px">Drawing as vector art. With your own Gemini key that supports image models, Neura Lens makes photo-style pictures.</p>`:""}<div class="cards">${A.prompts.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div>${A.note?`<p class="note">${esc(A.note)}</p>`:""}</div>`
- :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>What can I help with?</h2><p>${greeting().replace(".","")} — I'm Nexus. Ask me anything, attach a photo, or tap the waveform to talk.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`);
+ :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>What can I help with?</h2><p>${greeting().replace(".","")} — I'm NexAi. Ask me anything, attach a photo, or tap the waveform to talk.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`);
  return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">${esc(A.name.toUpperCase())}</span><span class="pill" id="micpill" style="display:none"></span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
  <div id="scroll">${body}</div><footer class="in"><div class="pend" id="pend"></div><div class="box"><button class="send" title="Attach an image" onclick="$('#file').click()">📎</button><input type="file" id="file" accept="image/*" multiple hidden onchange="onFile(this)"/><textarea id="ta" rows="1" placeholder="${esc(A.ph)}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="vmbtn" title="Voice mode" onclick="startVoiceMode()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">${esc(A.foot)}</div></footer>`}
 async function agentLoad(){const box=$("#agentbox");if(!box)return;
  try{const[m,r]=await Promise.all([cloudFetch("/v1/agent/memory").then(x=>x.json()),cloudFetch("/v1/agent/reminders").then(x=>x.json())]);
   const mem=m.memory||[],rem=r.reminders||[];
-  box.innerHTML=`<div class="d" style="margin:0 0 6px"><b>What Nexus remembers</b> — tell Nexus “remember that…” in a chat, or “forget…”.</div>
+  box.innerHTML=`<div class="d" style="margin:0 0 6px"><b>What NexAi remembers</b> — tell NexAi “remember that…” in a chat, or “forget…”.</div>
    ${mem.length?mem.map(f=>`<div class="ci" style="padding:2px 4px"><span class="sbtn" style="cursor:default;white-space:normal">• ${esc(f.fact)}</span><button class="ib sm" style="opacity:1" title="Forget" onclick="agentForget(${f.id})">✕</button></div>`).join(""):`<div class="d" style="margin:0 0 8px">Nothing yet.</div>`}
    <div class="d" style="margin:12px 0 6px"><b>Reminders</b> — try “remind me in 10 minutes to stretch”.</div>
    ${rem.length?rem.map(x=>`<div class="d" style="margin:0 0 4px">⏰ ${esc(x.text)} <span class="mdl">· ${new Date(x.due).toLocaleString()}</span></div>`).join(""):`<div class="d" style="margin:0">No reminders.</div>`}`
- }catch{box.innerHTML=`<div class="d">Couldn't load Nexus's memory right now.</div>`}}
+ }catch{box.innerHTML=`<div class="d">Couldn't load NexAi's memory right now.</div>`}}
 async function agentForget(id){await cloudFetch("/v1/agent/memory/"+id,{method:"DELETE"});agentLoad()}
-/* reminders set by the Nexus agent show up here when they come due (while the app is open) */
+/* reminders set by the NexAi agent show up here when they come due (while the app is open) */
 async function remindersTick(){if(!CLOUD()||!S.user||!LS.get("nx_cloud_token",""))return;
  try{const r=await cloudFetch("/v1/agent/reminders?due=1");if(!r.ok)return;const j=await r.json(),list=j.reminders||[];if(!list.length)return;
-  for(const x of list){toast("⏰ "+x.text);try{if(window.Notification&&Notification.permission==="granted")new Notification("Nexus reminder",{body:x.text})}catch{}}
+  for(const x of list){toast("⏰ "+x.text);try{if(window.Notification&&Notification.permission==="granted")new Notification("NexAi reminder",{body:x.text})}catch{}}
   await cloudFetch("/v1/agent/reminders/ack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:list.map(x=>x.id)})})}catch{}}
 async function cloudStatus(){try{const r=await cloudFetch("/v1/status");if(!r.ok)return;const j=await r.json(),e=$("#cloudstat");if(e)e.textContent=`Today: ${j.used} of ${j.limit} messages used.`}catch{}}
 function modelsSection(){const k=GKEY(),loc=S.groups.some(g=>g.label.startsWith("On this"));
- return `<div class="sec"><h3>AI models</h3><div class="d">Choose what powers Nexus. Switch any time from the menu at the top of the chat.</div>
- ${CLOUD()?`<b>Nexus Cloud (free, no setup)</b><div class="d" style="margin:4px 0 14px">Works with no key. Your messages pass through the Nexus Cloud service to Google Gemini. Nexus doesn't store them, but Google's free tier may use them to improve its products. Each device gets a daily message limit. <span id="cloudstat"></span></div><div id="agentbox" style="margin:0 0 16px"></div>`:""}
+ return `<div class="sec"><h3>AI models</h3><div class="d">Choose what powers NexAi. Switch any time from the menu at the top of the chat.</div>
+ ${CLOUD()?`<b>NexAi Cloud (free, no setup)</b><div class="d" style="margin:4px 0 14px">Works with no key. Your messages pass through the NexAi Cloud service to Google Gemini. NexAi doesn't store them, but Google's free tier may use them to improve its products. Each device gets a daily message limit. <span id="cloudstat"></span></div><div id="agentbox" style="margin:0 0 16px"></div>`:""}
  <b>${CLOUD()?"Your own Gemini key (unlimited)":"Google Gemini (free key)"}</b>
  <div class="d" style="margin:4px 0 8px">${k?`Key saved (••••${esc(k.slice(-4))}). ${S.gemini?.length?S.gemini.length+" models available.":S.geminiErr?esc(S.geminiErr):""}`:"Not connected."} Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--primary)">aistudio.google.com/apikey</a>. Your messages are sent to Google, and the free tier may use them to improve Google's products. The key is stored only on this device.</div>
  <input class="f" id="gk2" type="password" placeholder="${k?"Paste a new key to replace it":"AIza…"}" autocomplete="off"/><div class="err" id="gmsg"></div>
  <div class="row" style="margin-top:8px"><button class="opt" onclick="saveGeminiKey('gk2')">${k?"Replace key":"Save &amp; check"}</button>${k?`<button class="opt" onclick="removeGeminiKey()">Remove key</button>`:""}</div>
- <div style="height:16px"></div><b>Your Nexus site (Base44)</b>
- <div class="d" style="margin:4px 0 8px">Send your questions to your own Nexus website and read its answers here. ${SKEY()?`Connected to ${esc(SITE())} (key saved ••••${esc(SKEY().slice(-4))}).`:"Not connected."} Your site key is stored only on this device and is sent only to your site. Replies come all at once, and the site can't read photos.</div>
+ <div style="height:16px"></div><b>Your Base44 site</b>
+ <div class="d" style="margin:4px 0 8px">Send your questions to your own NexAi website and read its answers here. ${SKEY()?`Connected to ${esc(SITE())} (key saved ••••${esc(SKEY().slice(-4))}).`:"Not connected."} Your site key is stored only on this device and is sent only to your site. Replies come all at once, and the site can't read photos.</div>
  <input class="f" id="su" placeholder="${esc(SITE_DEFAULT)}" value="${esc(LS.get("nx_site_url",""))}"/>
  <input class="f" id="sk" type="password" style="margin-top:8px" placeholder="${SKEY()?"Paste a new site key to replace it":"Your site key (x-nexus-key)"}" autocomplete="off"/><div class="err" id="smsg"></div>
  <div class="row" style="margin-top:8px"><button class="opt" onclick="saveSite()">${SKEY()?"Save &amp; test":"Connect &amp; test"}</button>${SKEY()?`<button class="opt" onclick="removeSite()">Remove key</button>`:""}</div>
@@ -694,52 +694,52 @@ function modelsSection(){const k=GKEY(),loc=S.groups.some(g=>g.label.startsWith(
 function settingsView(){const s=S.settings;
  return `<div class="page"><h1><button class="ib" onclick="go('home')">←</button>SETTINGS</h1>
  ${modelsSection()}
- <div class="sec"><h3>Appearance</h3><div class="d">Pick how Nexus looks on this account.</div><div class="row"><button class="opt ${s.theme==="dark"?"on":""}" onclick="set('theme','dark')">🌙 Dark</button><button class="opt ${s.theme==="light"?"on":""}" onclick="set('theme','light')">☀ Light</button></div>
+ <div class="sec"><h3>Appearance</h3><div class="d">Pick how NexAi looks on this account.</div><div class="row"><button class="opt ${s.theme==="dark"?"on":""}" onclick="set('theme','dark')">🌙 Dark</button><button class="opt ${s.theme==="light"?"on":""}" onclick="set('theme','light')">☀ Light</button></div>
  <div class="tag" style="margin:16px 0 4px">ACCENT COLOR</div><div class="dots">${Object.entries(ACCENTS).map(([k,v])=>`<button class="dot ${s.accent===k?"on":""}" style="background:${v}" onclick="set('accent','${k}')"></button>`).join("")}</div></div>
  <div class="sec"><h3>Voice &amp; speech</h3><div class="d">${ENV.server?"Natural voices run offline on this PC. No internet, no credits.":"Uses your device's voices. Dictation uses Gemini, so it needs your free key."}</div>
- <div class="sw"><div><b>Speak every reply</b><div class="d" style="margin:0">Nexus reads each answer aloud as soon as it arrives.</div></div><button class="tg ${s.speak?"on":""}" onclick="set('speak',!S.settings.speak)"></button></div>
- <div class="tag" style="margin:14px 0 6px">VOICE STYLE</div><div class="row">${[["gb-m","British · Male","EN GB"],["gb-f","British · Female","EN GB"],["us-m","American · Male","EN US"],["us-f","American · Female","EN US"]].map(v=>`<button class="opt ${(s.voice||"gb-m")===v[0]?"on":""}" onclick="set('voice','${v[0]}');speak('Hello, I am Nexus.')">${v[1]}<div class="tag">${v[2]}</div></button>`).join("")}</div>
+ <div class="sw"><div><b>Speak every reply</b><div class="d" style="margin:0">NexAi reads each answer aloud as soon as it arrives.</div></div><button class="tg ${s.speak?"on":""}" onclick="set('speak',!S.settings.speak)"></button></div>
+ <div class="tag" style="margin:14px 0 6px">VOICE STYLE</div><div class="row">${[["gb-m","British · Male","EN GB"],["gb-f","British · Female","EN GB"],["us-m","American · Male","EN US"],["us-f","American · Female","EN US"]].map(v=>`<button class="opt ${(s.voice||"gb-m")===v[0]?"on":""}" onclick="set('voice','${v[0]}');speak('Hello, I am NexAi.')">${v[1]}<div class="tag">${v[2]}</div></button>`).join("")}</div>
  ${ENV.server?`<div class="sw" style="margin-top:8px"><div><b>Use a device voice instead</b><div class="d" style="margin:0">Uses your system voices. May sound less natural.</div></div><button class="tg ${s.device?"on":""}" onclick="set('device',!S.settings.device)"></button></div>`:""}
  <div style="margin-top:12px"><b>Speaking rate</b> <span class="tag">${s.rate.toFixed(2)}×</span><br><input type="range" min="0.5" max="2" step="0.05" value="${s.rate}" style="width:100%;margin-top:8px" oninput="S.settings.rate=+this.value;LS.set('nx_settings',S.settings)" onchange="render()"/></div></div>
- ${ENV.server?`<div class="sec"><h3>Wake word</h3><div class="d">Say “Nexus” and I'll start listening, so you never have to reach for the screen.</div>
- <div class="sw"><div><b>Listen for “Nexus”</b><div class="d" style="margin:0">The microphone stays open while Nexus is on screen, and speech is only processed on this PC. It goes quiet while I'm speaking and while you're dictating.</div></div><button class="tg ${s.wake?"on":""}" onclick="set('wake',!S.settings.wake)"></button></div>
- <div class="d" style="margin:8px 0 0">Runs fully offline on this PC (Whisper). Works while Nexus is open in a tab.</div></div>
- <div class="sec"><h3>Phone &amp; assistants</h3><div class="d">Install Nexus on your phone, then reach it hands-free through Siri or Google Assistant.</div><button class="opt" onclick="go('tutorial')">Step-by-step tutorial →</button></div>`:""}
- ${(!ENV.server&&SRAPI)?`<div class="sec"><h3>Wake word</h3><div class="d">Say “Nexus” and I'll start listening. Uses your browser's speech service, so it needs an internet connection and works while Nexus is open.</div>
- <div class="sw"><div><b>Listen for “Nexus”</b><div class="d" style="margin:0">Say “Nexus” on its own to start voice mode, or “Nexus, what's the weather?” in one go to ask right away.</div></div><button class="tg ${s.wake?"on":""}" onclick="set('wake',!S.settings.wake)"></button></div></div>`:""}
+ ${ENV.server?`<div class="sec"><h3>Wake word</h3><div class="d">Say “NexAi” and I'll start listening, so you never have to reach for the screen.</div>
+ <div class="sw"><div><b>Listen for “NexAi”</b><div class="d" style="margin:0">The microphone stays open while NexAi is on screen, and speech is only processed on this PC. It goes quiet while I'm speaking and while you're dictating.</div></div><button class="tg ${s.wake?"on":""}" onclick="set('wake',!S.settings.wake)"></button></div>
+ <div class="d" style="margin:8px 0 0">Runs fully offline on this PC (Whisper). Works while NexAi is open in a tab.</div></div>
+ <div class="sec"><h3>Phone &amp; assistants</h3><div class="d">Install NexAi on your phone, then reach it hands-free through Siri or Google Assistant.</div><button class="opt" onclick="go('tutorial')">Step-by-step tutorial →</button></div>`:""}
+ ${(!ENV.server&&SRAPI)?`<div class="sec"><h3>Wake word</h3><div class="d">Say “NexAi” and I'll start listening. Uses your browser's speech service, so it needs an internet connection and works while NexAi is open.</div>
+ <div class="sw"><div><b>Listen for “NexAi”</b><div class="d" style="margin:0">Say “NexAi” on its own to start voice mode, or “NexAi, what's the weather?” in one go to ask right away.</div></div><button class="tg ${s.wake?"on":""}" onclick="set('wake',!S.settings.wake)"></button></div></div>`:""}
  <div class="sec"><h3>Your data</h3><div class="d">Chats, settings and keys are stored only on this device. Clearing the app's data erases them.</div></div></div>`}
 function helpView(){const hands=WEB_BASE+"?voice=1",ask=WEB_BASE+"?voice=1&ask=",skey=SKEY();
  return `<div class="page"><h1><button class="ib" onclick="go('home')">←</button>HELP</h1>
- <div class="sec"><h3>How Nexus works here</h3><div class="d">This is the standalone Nexus app. ${CLOUD()?"It works right away through Nexus Cloud (free, with a daily limit). For unlimited use, add your own free Gemini key.":"It talks to Google Gemini using your own free key, or to your own Nexus site, so it works on its own with no computer needed."} Add or change them in <a onclick="go('settings')" style="color:var(--primary);cursor:pointer">Settings → AI models</a>.</div>
+ <div class="sec"><h3>How NexAi works here</h3><div class="d">This is the standalone NexAi app. ${CLOUD()?"It works right away through NexAi Cloud (free, with a daily limit). For unlimited use, add your own free Gemini key.":"It talks to Google Gemini using your own free key, or to your own Base44 site, so it works on its own with no computer needed."} Add or change them in <a onclick="go('settings')" style="color:var(--primary);cursor:pointer">Settings → AI models</a>.</div>
  <ol class="steps"><li>Pick a model from the menu at the top of the chat.</li><li>Ask anything, attach a photo with 📎, dictate with 🎤, or tap the waveform for hands-free voice mode.</li></ol></div>
- <div class="sec"><h3>Reach Nexus from Siri &amp; Gemini</h3><div class="d">Copy the link you need and follow the steps for your phone.</div>
+ <div class="sec"><h3>Reach NexAi from Siri &amp; Gemini</h3><div class="d">Copy the link you need and follow the steps for your phone.</div>
  <b>Hands-free link</b><div class="code">${hands}</div><b>Answer-a-question link</b><div class="code">${ask}</div></div>
- <div class="sec"><h3>Siri (iPhone &amp; iPad)</h3><ol class="steps"><li>Tap + in Shortcuts.</li><li>Add Dictate Text.</li><li>Add URL Encode, then Open URLs with the answer link above followed by the encoded text.</li><li>Choose Add to Siri as “Ask Nexus”.</li><li>Say “Hey Siri, Ask Nexus”.</li></ol></div>
- <div class="sec"><h3>Gemini &amp; Google Assistant</h3><ol class="steps"><li>Open Google Home → Automations.</li><li>When you say “Talk to Nexus”, open the hands-free link.</li><li>Say “Hey Google, Talk to Nexus”.</li></ol></div>
- <div class="sec"><h3>Runs in the background (your Nexus site)</h3><div class="d">With your Nexus site connected, a shortcut can ask it directly and read the answer out loud without opening anything.</div>
+ <div class="sec"><h3>Siri (iPhone &amp; iPad)</h3><ol class="steps"><li>Tap + in Shortcuts.</li><li>Add Dictate Text.</li><li>Add URL Encode, then Open URLs with the answer link above followed by the encoded text.</li><li>Choose Add to Siri as “Ask NexAi”.</li><li>Say “Hey Siri, Ask NexAi”.</li></ol></div>
+ <div class="sec"><h3>Gemini &amp; Google Assistant</h3><ol class="steps"><li>Open Google Home → Automations.</li><li>When you say “Talk to NexAi”, open the hands-free link.</li><li>Say “Hey Google, Talk to NexAi”.</li></ol></div>
+ <div class="sec"><h3>Runs in the background (your Base44 site)</h3><div class="d">With your Base44 site connected, a shortcut can ask it directly and read the answer out loud without opening anything.</div>
  <ol class="steps"><li>Add a Dictate Text action.</li><li>Add Get Contents of URL: the address below, method POST, one header <b>x-nexus-key</b> holding your site key, and a JSON field <b>q</b> set to Dictated Text.</li><li>Add Get Dictionary Value, key <b>reply</b>.</li><li>Add Speak Text with that value, then add the shortcut to Siri.</li></ol>
  <b>Address</b><div class="code">${esc(SITE())}/functions/nexusAsk</div><b>Your site key</b><div class="code">${skey?"••••••••"+esc(skey.slice(-4)):"Not connected yet — add it in Settings."}</div>${skey?`<button class="opt" onclick="copyText(SKEY());toast('Key copied')">Copy key</button>`:""}<div class="d" style="margin-top:10px">Keep your key private — anyone with it can ask your site questions.</div></div>
- <div class="sec"><h3>Want it private and offline?</h3><div class="d">Install the Nexus desktop app on Windows, macOS or Linux. It runs AI models on your own computer with Ollama, and your phone can connect to it over Wi-Fi.</div></div></div>`}
+ <div class="sec"><h3>Want it private and offline?</h3><div class="d">Install the NexAi desktop app on Windows, macOS or Linux. It runs AI models on your own computer with Ollama, and your phone can connect to it over Wi-Fi.</div></div></div>`}
 async function loadPhoneInfo(){const box=$("#phoneinfo");if(!box)return;
- let i;try{i=await(await fetch("/lan-info")).json()}catch{box.innerHTML='<div class="d">Open this page on the computer that runs Nexus to set up phone access.</div>';return}
+ let i;try{i=await(await fetch("/lan-info")).json()}catch{box.innerHTML='<div class="d">Open this page on the computer that runs NexAi to set up phone access.</div>';return}
  const ip=i.ips[0]||"YOUR-PC-IP",link=`https://${ip}:${i.tlsPort}/?key=${i.key}`;
  box.innerHTML=i.lan
   ?`<div class="d">Phone access is <b>on</b>. On your phone (same Wi-Fi) open this private link once:</div><div class="code" id="pairlink">${link}</div>
     <button class="opt" onclick="navigator.clipboard.writeText($('#pairlink').textContent)">Copy link</button>
-    <div class="d" style="margin-top:10px">Your phone will warn that the connection isn't private, because Nexus makes its own certificate. Choose <b>Advanced → Proceed</b> (this is needed for the microphone). Then use the browser menu → <b>Add to Home screen</b> / <b>Install app</b>. Keep this link private: it lets a phone use your Nexus.</div>`
-  :`<div class="d">Phone access is <b>off</b>. Turn it on, then restart Nexus.</div><button class="opt" onclick="setPhone(true)">Turn on phone access</button>`}
+    <div class="d" style="margin-top:10px">Your phone will warn that the connection isn't private, because NexAi makes its own certificate. Choose <b>Advanced → Proceed</b> (this is needed for the microphone). Then use the browser menu → <b>Add to Home screen</b> / <b>Install app</b>. Keep this link private: it lets a phone use your NexAi.</div>`
+  :`<div class="d">Phone access is <b>off</b>. Turn it on, then restart NexAi.</div><button class="opt" onclick="setPhone(true)">Turn on phone access</button>`}
 async function setPhone(on){await fetch("/lan-setting",{method:"POST",body:JSON.stringify({enabled:on})});
- $("#phoneinfo").innerHTML='<div class="d">Saved. <b>Quit and reopen Nexus</b>, then come back to this page for your phone link. Windows may ask to allow Nexus through the firewall — choose <b>Private networks</b>.</div>'}
+ $("#phoneinfo").innerHTML='<div class="d">Saved. <b>Quit and reopen NexAi</b>, then come back to this page for your phone link. Windows may ask to allow NexAi through the firewall — choose <b>Private networks</b>.</div>'}
 function tutorialView(){if(!ENV.server)return helpView();const base=location.origin;
  return `<div class="page"><h1><button class="ib" onclick="go('home')">←</button>TUTORIAL</h1>
- <div class="sec"><h3>Use Nexus on Android, iPhone or tablets</h3><div class="d">Your phone becomes a screen for Nexus running on your computer. Chats, voice and AI stay on your own PC.</div><div id="phoneinfo"><div class="d">Loading…</div></div></div>
- <div class="sec"><h3>Reach Nexus from Siri &amp; Gemini</h3><div class="d">Copy the link you need and follow the steps for your phone.</div>
+ <div class="sec"><h3>Use NexAi on Android, iPhone or tablets</h3><div class="d">Your phone becomes a screen for NexAi running on your computer. Chats, voice and AI stay on your own PC.</div><div id="phoneinfo"><div class="d">Loading…</div></div></div>
+ <div class="sec"><h3>Reach NexAi from Siri &amp; Gemini</h3><div class="d">Copy the link you need and follow the steps for your phone.</div>
  <b>Hands-free link</b><div class="code">${base}/#/home?voice=1</div><b>Answer-a-question link</b><div class="code">${base}/#/home?voice=1&amp;ask=</div></div>
- <div class="sec"><h3>Siri (iPhone &amp; iPad)</h3><ol class="steps"><li>Tap + in Shortcuts.</li><li>Add Dictate Text.</li><li>Add URL Encode, then Open URLs with the link above.</li><li>Choose Add to Siri as “Ask Nexus”.</li><li>Say “Hey Siri, Ask Nexus”.</li></ol></div>
- <div class="sec"><h3>Gemini &amp; Google Assistant</h3><ol class="steps"><li>Open Google Home → Automations.</li><li>When you say “Talk to Nexus”, open the Nexus link.</li><li>Say “Hey Google, Talk to Nexus”.</li></ol></div>
- <div class="sec"><h3>Runs in the background</h3><div class="d">This version never opens Nexus or Safari: the shortcut asks Nexus directly and Siri reads the answer out loud. Start Nexus with <b>Start Nexus for Phone.bat</b> so your phone can reach it, and use your PC's local IP address instead of 127.0.0.1.</div>
- <ol class="steps"><li>Add a Dictate Text action.</li><li>Add Get Contents of URL: the address below, method POST, one header <b>x-nexus-key</b> holding your key, and a JSON field <b>q</b> set to Dictated Text.</li><li>Add Get Dictionary Value, key <b>reply</b>, from Contents of URL.</li><li>Add Speak Text with that value.</li><li>Add it to Siri as "Ask Nexus" and turn off Show When Run.</li></ol>
- <b>Address</b><div class="code">http://YOUR-PC-IP:8765/functions/nexusAsk</div><b>Your key</b><div class="code" id="nxkey">loading…</div><div class="d">Keep this private — anyone with it can ask Nexus questions.</div>
+ <div class="sec"><h3>Siri (iPhone &amp; iPad)</h3><ol class="steps"><li>Tap + in Shortcuts.</li><li>Add Dictate Text.</li><li>Add URL Encode, then Open URLs with the link above.</li><li>Choose Add to Siri as “Ask NexAi”.</li><li>Say “Hey Siri, Ask NexAi”.</li></ol></div>
+ <div class="sec"><h3>Gemini &amp; Google Assistant</h3><ol class="steps"><li>Open Google Home → Automations.</li><li>When you say “Talk to NexAi”, open the NexAi link.</li><li>Say “Hey Google, Talk to NexAi”.</li></ol></div>
+ <div class="sec"><h3>Runs in the background</h3><div class="d">This version never opens NexAi or Safari: the shortcut asks NexAi directly and Siri reads the answer out loud. Start NexAi with <b>Start NexAi for Phone.bat</b> so your phone can reach it, and use your PC's local IP address instead of 127.0.0.1.</div>
+ <ol class="steps"><li>Add a Dictate Text action.</li><li>Add Get Contents of URL: the address below, method POST, one header <b>x-nexus-key</b> holding your key, and a JSON field <b>q</b> set to Dictated Text.</li><li>Add Get Dictionary Value, key <b>reply</b>, from Contents of URL.</li><li>Add Speak Text with that value.</li><li>Add it to Siri as "Ask NexAi" and turn off Show When Run.</li></ol>
+ <b>Address</b><div class="code">http://YOUR-PC-IP:8765/functions/nexusAsk</div><b>Your key</b><div class="code" id="nxkey">loading…</div><div class="d">Keep this private — anyone with it can ask NexAi questions.</div>
  <button class="opt" onclick="navigator.clipboard.writeText($('#nxkey').textContent)">Copy key</button></div>`}
 function set(k,v){S.settings[k]=v;LS.set("nx_settings",S.settings);applyTheme();render()}
 function render(){

@@ -1,6 +1,6 @@
 name: Build macOS, Linux and Android apps
 
-# Runs when a release is published (and can be run by hand). It builds Nexus on real
+# Runs when a release is published (and can be run by hand). It builds NexAi on real
 # macOS and Linux machines and attaches the downloads to that release.
 on:
   release:
@@ -57,7 +57,7 @@ jobs:
         env:
           NEXUS_HEADLESS: "1"
         run: |
-          case "${{ matrix.name }}" in macos) BIN="dist/Nexus.app/Contents/MacOS/Nexus";; windows) BIN="dist/Nexus.exe";; *) BIN="dist/Nexus";; esac
+          case "${{ matrix.name }}" in macos) BIN="dist/NexAi.app/Contents/MacOS/NexAi";; windows) BIN="dist/NexAi.exe";; *) BIN="dist/NexAi";; esac
           "$BIN" --no-browser > nexus.log 2>&1 &
           PID=$!
           for i in $(seq 1 90); do
@@ -66,7 +66,7 @@ jobs:
           done
           echo
           curl -sf http://127.0.0.1:8765/auth/providers | grep -q '"github": *true' || { echo "server check failed"; cat nexus.log; exit 1; }
-          curl -sf -X POST -d '{"text":"Hello from Nexus"}' "http://127.0.0.1:8765/tts?voice=us-f" -o hello.wav
+          curl -sf -X POST -d '{"text":"Hello from NexAi"}' "http://127.0.0.1:8765/tts?voice=us-f" -o hello.wav
           SIZE=$(wc -c < hello.wav); echo "tts bytes: $SIZE"
           [ "$SIZE" -gt 5000 ] || { echo "voice check failed"; cat nexus.log; exit 1; }
           TEXT=$(curl -sf -X POST --data-binary @hello.wav http://127.0.0.1:8765/stt)
@@ -79,11 +79,11 @@ jobs:
         run: |
           mkdir -p out
           if [ "${{ matrix.name }}" = "macos" ]; then
-            ditto -c -k --keepParent dist/Nexus.app "out/Nexus-macos-${{ matrix.arch }}.zip"
+            ditto -c -k --keepParent dist/NexAi.app "out/NexAi-macos-${{ matrix.arch }}.zip"
           elif [ "${{ matrix.name }}" = "windows" ]; then
-            cp dist/Nexus.exe out/Nexus.exe
+            cp dist/NexAi.exe out/NexAi.exe
           else
-            tar -czf "out/Nexus-linux-${{ matrix.arch }}.tar.gz" -C dist Nexus
+            tar -czf "out/NexAi-linux-${{ matrix.arch }}.tar.gz" -C dist NexAi
           fi
           ls -lh out
 
@@ -127,7 +127,7 @@ jobs:
           "$BT/aapt" dump badging "$APK" | grep -E "^package:|uses-permission|launchable-activity" || true
           "$BT/apksigner" verify --print-certs "$APK"
           mkdir -p out
-          cp "$APK" out/Nexus-android.apk
+          cp "$APK" out/NexAi-android.apk
           ls -lh out
 
       - name: Attach to the release

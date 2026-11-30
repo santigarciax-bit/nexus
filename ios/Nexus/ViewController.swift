@@ -1,9 +1,9 @@
 import UIKit
 import WebKit
 
-/// Nexus for iPhone and iPad.
-/// Default: the full Nexus app, bundled inside this app and powered by Google Gemini (free key). No computer needed.
-/// Optional: "Connect to my computer" shows your own Nexus (desktop app) over Wi-Fi instead.
+/// NexAi for iPhone and iPad.
+/// Default: the full NexAi app, bundled inside this app and powered by Google Gemini (free key). No computer needed.
+/// Optional: "Connect to my computer" shows your own NexAi (desktop app) over Wi-Fi instead.
 final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private let bg = UIColor(red: 8 / 255, green: 11 / 255, blue: 17 / 255, alpha: 1)
     private let teal = UIColor(red: 46 / 255, green: 230 / 255, blue: 200 / 255, alpha: 1)
@@ -50,7 +50,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     // MARK: the user's own computer
     private func showRemote(_ urlString: String) {
         guard let url = URL(string: urlString), let host = url.host else {
-            showSetup(prefill: urlString, error: "That doesn't look like a Nexus link.")
+            showSetup(prefill: urlString, error: "That doesn't look like a NexAi link.")
             return
         }
         standalone = false
@@ -98,9 +98,9 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         container.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(container)
 
-        let title = label("N E X U S", size: 22, color: teal, mono: true)
-        let heading = label("Connect to Nexus on your computer", size: 20, color: .white)
-        let help = label("On your computer open Nexus \u{2192} Tutorial \u{2192} turn on phone access, then copy the private link shown there and paste it below. Your device and computer must be on the same Wi-Fi.",
+        let title = label("N E X A I", size: 22, color: teal, mono: true)
+        let heading = label("Connect to NexAi on your computer", size: 20, color: .white)
+        let help = label("On your computer open NexAi \u{2192} Tutorial \u{2192} turn on phone access, then copy the private link shown there and paste it below. Your device and computer must be on the same Wi-Fi.",
                          size: 14, color: UIColor(white: 0.62, alpha: 1))
 
         let field = UITextField()
@@ -132,7 +132,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
             var u = (field?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if !u.hasPrefix("http") { u = "https://" + u }
             guard let parsed = URL(string: u), let host = parsed.host, !host.isEmpty else {
-                self.showSetup(prefill: u, error: "That doesn't look like a Nexus link.")
+                self.showSetup(prefill: u, error: "That doesn't look like a NexAi link.")
                 return
             }
             UserDefaults.standard.set(u, forKey: self.savedKey)
@@ -140,7 +140,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         }, for: .touchUpInside)
 
         let back = UIButton(type: .system)
-        back.setTitle("Use Nexus on this device instead", for: .normal)
+        back.setTitle("Use NexAi on this device instead", for: .normal)
         back.setTitleColor(.white, for: .normal)
         back.backgroundColor = UIColor(white: 0.14, alpha: 1)
         back.layer.cornerRadius = 8
@@ -188,7 +188,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     // MARK: web view delegates
-    // Nexus on your computer makes its own certificate. Accept it only for the computer the user entered.
+    // NexAi on your computer makes its own certificate. Accept it only for the computer the user entered.
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
                  completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         if !standalone, challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
@@ -203,7 +203,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if !standalone {
             showSetup(prefill: UserDefaults.standard.string(forKey: savedKey),
-                      error: "Couldn't reach Nexus. Is it running on your computer, with phone access on, on the same Wi-Fi?")
+                      error: "Couldn't reach NexAi. Is it running on your computer, with phone access on, on the same Wi-Fi?")
         }
     }
 
@@ -225,7 +225,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         return nil
     }
 
-    // The microphone: allowed only for Nexus itself (iOS also asks the user the first time).
+    // The microphone: allowed only for NexAi itself (iOS also asks the user the first time).
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
                  initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) {

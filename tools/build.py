@@ -1,5 +1,5 @@
-"""Build the single-file Nexus app for this OS:  python tools/build.py
-Windows -> dist/Nexus.exe   macOS -> dist/Nexus.app   Linux -> dist/Nexus
+"""Build the single-file NexAi app for this OS:  python tools/build.py
+Windows -> dist/NexAi.exe   macOS -> dist/NexAi.app   Linux -> dist/NexAi
 Run `python tools/fetch_models.py` first."""
 import os, sys
 import PyInstaller.__main__ as pyi
@@ -9,12 +9,12 @@ ROOT = os.path.abspath(os.path.join(HERE, ".."))
 APP = os.path.join(ROOT, "app")
 sep = os.pathsep
 
-args = ["--noconfirm", "--name", "Nexus", "--distpath", os.path.join(ROOT, "dist"),
+args = ["--noconfirm", "--name", "NexAi", "--distpath", os.path.join(ROOT, "dist"),
         "--workpath", os.path.join(ROOT, "build"), "--specpath", os.path.join(ROOT, "build")]
 if sys.platform == "darwin":
-    args += ["--onedir", "--windowed"]          # a proper Nexus.app
+    args += ["--onedir", "--windowed"]          # a proper NexAi.app
 elif sys.platform == "win32":
-    args += ["--onefile", "--windowed"]         # one Nexus.exe, no console
+    args += ["--onefile", "--windowed"]         # one NexAi.exe, no console
 else:
     args += ["--onefile"]                       # one Linux executable
 for f in ("index.html", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"):

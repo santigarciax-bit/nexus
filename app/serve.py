@@ -1,4 +1,4 @@
-"""Nexus local server.
+"""NexAi local server.
   - serves the web app
   - /api/*             -> proxy to local Ollama
   - POST /stt          -> offline speech-to-text (faster-whisper)
@@ -21,7 +21,13 @@ def user_data_dir():
         base = os.path.expanduser("~/Library/Application Support")
     else:
         base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return os.path.join(base, "Nexus")
+    new, old = os.path.join(base, "NexAi"), os.path.join(base, "Nexus")
+    if os.path.isdir(old) and not os.path.exists(new):
+        try:
+            os.rename(old, new)
+        except OSError:
+            return old
+    return new
 
 
 DATA = user_data_dir() if FROZEN else ROOT
@@ -35,7 +41,7 @@ LAN = "--lan" in sys.argv or os.path.exists(LAN_FLAG)
 TLS_PORT = 8766
 REMOTE_GET = {"/", "/index.html", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/api/tags"}
 REMOTE_POST = {"/api/chat", "/stt", "/tts"}
-SYSTEM = "You are Nexus, a helpful, concise and friendly personal AI assistant. Answers are read aloud, so keep them short and plain."
+SYSTEM = "You are NexAi, a helpful, concise and friendly personal AI assistant. Answers are read aloud, so keep them short and plain."
 
 if os.path.exists(KEY_FILE):
     KEY = open(KEY_FILE).read().strip()
@@ -103,7 +109,7 @@ AUTH_FILE = os.path.join(DATA, "auth.json")
 PENDING = {}  # state / device_code -> data
 
 
-# Built-in GitHub app ("Nexus Local"). A client ID is public by design and Device Flow needs no secret,
+# Built-in GitHub app ("NexAi Local"). A client ID is public by design and Device Flow needs no secret,
 # so GitHub sign-in works out of the box. A different ID saved in auth.json overrides it.
 DEFAULT_AUTH = {"github": {"client_id": "Ov23li4ANk0DxHSh7LQw"}}
 
@@ -130,7 +136,7 @@ def providers():
 
 
 def web(url, data=None, headers=None):
-    h = {"Accept": "application/json", "User-Agent": "Nexus"}
+    h = {"Accept": "application/json", "User-Agent": "NexAi"}
     h.update(headers or {})
     body = urllib.parse.urlencode(data).encode() if data is not None else None
     try:
@@ -189,7 +195,7 @@ def github_poll(device_code):
         email = u.get("email")
         if not email:
             try:
-                em = json.load(urllib.request.urlopen(urllib.request.Request("https://api.github.com/user/emails", headers={**h, "User-Agent": "Nexus"}), timeout=20))
+                em = json.load(urllib.request.urlopen(urllib.request.Request("https://api.github.com/user/emails", headers={**h, "User-Agent": "NexAi"}), timeout=20))
                 email = next((e["email"] for e in em if e.get("primary")), None)
             except Exception:
                 pass
@@ -250,7 +256,7 @@ def oauth_callback(provider, params):
         return str(e)
 
 
-DONE_HTML = ("<!doctype html><meta charset=utf-8><title>Nexus</title><body style='background:#080b11;color:#eaf0f3;font:16px system-ui;"
+DONE_HTML = ("<!doctype html><meta charset=utf-8><title>NexAi</title><body style='background:#080b11;color:#eaf0f3;font:16px system-ui;"
              "display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h2>%s</h2><p style='color:#8a96a6'>%s</p></div>")
 
 
@@ -281,7 +287,7 @@ def make_cert():
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.x509.oid import NameOID
     key = rsa.generate_private_key(65537, 2048)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Nexus")])
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "NexAi")])
     san = [x509.DNSName("localhost"), x509.IPAddress(ipaddress.ip_address("127.0.0.1"))] + [x509.IPAddress(ipaddress.ip_address(i)) for i in lan_ips()]
     now = datetime.datetime.now(datetime.timezone.utc)
     cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
@@ -364,7 +370,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             err = oauth_callback("google", q)
             if err and q.get("state") in PENDING:
                 PENDING[q["state"]]["error"] = err
-            return self.send_html(DONE_HTML % (("Sign-in failed", err) if err else ("Signed in ✓", "You can close this tab and return to Nexus.")))
+            return self.send_html(DONE_HTML % (("Sign-in failed", err) if err else ("Signed in ✓", "You can close this tab and return to NexAi.")))
         if p.startswith("/api/"):
             return self.proxy()
         if p.startswith(("/models", "/nexus-key.txt", "/serve.py", "/auth.json")):
@@ -399,7 +405,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             err = oauth_callback("apple", q)
             if err and q.get("state") in PENDING:
                 PENDING[q["state"]]["error"] = err
-            return self.send_html(DONE_HTML % (("Sign-in failed", err) if err else ("Signed in ✓", "You can close this tab and return to Nexus.")))
+            return self.send_html(DONE_HTML % (("Sign-in failed", err) if err else ("Signed in ✓", "You can close this tab and return to NexAi.")))
         if u.path.startswith("/auth/") and self.local():
             if not self.same_origin():
                 return self.send_error(403)
@@ -491,24 +497,24 @@ def window(url):
         import tkinter as tk
         root = tk.Tk()
     except Exception:  # no Tk / no display: run headless, stop with Ctrl+C
-        print("Nexus is running at " + url + "  (Ctrl+C to quit)")
+        print("NexAi is running at " + url + "  (Ctrl+C to quit)")
         threading.Event().wait()
         return
-    root.title("Nexus")
+    root.title("NexAi")
     root.geometry("340x210")
     root.configure(bg="#080b11")
     root.resizable(False, False)
-    tk.Label(root, text="✦ NEXUS", bg="#080b11", fg="#2ee6c8", font=("Consolas", 16, "bold")).pack(pady=(16, 2))
+    tk.Label(root, text="✦ NEXAI", bg="#080b11", fg="#2ee6c8", font=("Consolas", 16, "bold")).pack(pady=(16, 2))
     tk.Label(root, text="Running on your PC  ·  " + url, bg="#080b11", fg="#8a96a6", font=("Segoe UI", 9)).pack()
     row = tk.Frame(root, bg="#080b11")
     row.pack(pady=16)
-    tk.Button(row, text="Open Nexus", command=lambda: webbrowser.open(url), bg="#2ee6c8", fg="#07090f", bd=0,
+    tk.Button(row, text="Open NexAi", command=lambda: webbrowser.open(url), bg="#2ee6c8", fg="#07090f", bd=0,
               font=("Segoe UI", 10, "bold"), padx=14, pady=6, cursor="hand2").pack(side="left", padx=6)
     var = tk.BooleanVar(value=os.path.exists(LAN_FLAG))
 
     def toggle():
         (open(LAN_FLAG, "w").write("1") if var.get() else (os.path.exists(LAN_FLAG) and os.unlink(LAN_FLAG)))
-        note.config(text="Restart Nexus to apply phone access change")
+        note.config(text="Restart NexAi to apply phone access change")
 
     tk.Checkbutton(root, text="Phone access (Wi-Fi)", variable=var, command=toggle, bg="#080b11", fg="#eaf0f3",
                    selectcolor="#1b2230", activebackground="#080b11", activeforeground="#eaf0f3").pack()
@@ -546,7 +552,7 @@ if __name__ == "__main__":
     url = f"http://127.0.0.1:{PORT}/"
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
-    print(f"Nexus running at {url}" + ("  (LAN: only /functions/nexusAsk is reachable from other devices)" if LAN else ""))
+    print(f"NexAi running at {url}" + ("  (LAN: only /functions/nexusAsk is reachable from other devices)" if LAN else ""))
     if FROZEN and not os.environ.get("NEXUS_HEADLESS"):
         window(url)
     else:

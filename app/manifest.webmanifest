@@ -1,6 +1,6 @@
 ﻿{
-    "name":  "N.E.X.U.S",
-    "short_name":  "Nexus",
+    "name":  "NexAi",
+    "short_name":  "NexAi",
     "description":  "Your private AI assistant, running on your own computer.",
     "start_url":  "./",
     "scope":  "./",

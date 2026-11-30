@@ -1,4 +1,4 @@
-name = "nexus-cloud"
+name = "nexai-cloud"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
@@ -13,7 +13,7 @@ MAX_BODY_BYTES = "6000000"
 # Optional: send Gemini traffic through Cloudflare AI Gateway (logs, caching, rate limits).
 # Create a gateway in the Cloudflare dashboard (AI > AI Gateway), then set:
 #   AI_GATEWAY_URL = "https://gateway.ai.cloudflare.com/v1/<account-id>/<gateway-name>"
-# FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+# FALLBACK_MODEL = "@cf/zai-org/glm-4.7-flash"   # any text model from `wrangler ai models list`
 
 # Workers AI: the free fallback model.
 [ai]

@@ -1,4 +1,4 @@
-﻿// Nexus service worker: lets the app install and open quickly. Chats always go to your AI, never through the cache.
+﻿// NexAi service worker: lets the app install and open quickly. Chats always go to your AI, never through the cache.
 const CACHE = 'nexus-shell-v2';
 const ROOT = self.registration.scope;
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll([ROOT, ROOT + 'icon-192.png']).catch(() => {}))); });

@@ -33,9 +33,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Nexus for Android.
- * Default: the full Nexus app, bundled inside this APK, powered by Google Gemini (free key). No computer needed.
- * Optional: "Connect to my computer" shows your own Nexus (desktop app) over Wi-Fi instead.
+ * NexAi for Android.
+ * Default: the full NexAi app, bundled inside this APK, powered by Google Gemini (free key). No computer needed.
+ * Optional: "Connect to my computer" shows your own NexAi (desktop app) over Wi-Fi instead.
  */
 public class MainActivity extends Activity {
     private static final int REQ_MIC = 7, REQ_FILE = 8;
@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError error) {
-                // Nexus on your computer makes its own certificate. Accept it only for the computer the user entered.
+                // NexAi on your computer makes its own certificate. Accept it only for the computer the user entered.
                 String host = Uri.parse(error.getUrl()).getHost();
                 if (!standalone && host != null && host.equals(trustedHost)) handler.proceed(); else handler.cancel();
             }
@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (!standalone && r.isForMainFrame()) {
-                    showSetup(prefs.getString(KEY_URL, ""), "Couldn't reach Nexus. Is it running on your computer, with phone access on, on the same Wi-Fi?");
+                    showSetup(prefs.getString(KEY_URL, ""), "Couldn't reach NexAi. Is it running on your computer, with phone access on, on the same Wi-Fi?");
                 }
             }
 
@@ -186,9 +186,9 @@ public class MainActivity extends Activity {
         root.setPadding(dp(24), dp(48), dp(24), dp(24));
         root.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        root.addView(text("N E X U S", 22, "#2ee6c8", true, 0));
-        root.addView(text("Connect to Nexus on your computer", 18, "#eaf0f3", false, dp(24)));
-        root.addView(text("On your computer open Nexus → Tutorial → turn on phone access, then copy the private link shown there and paste it below. Your phone and computer must be on the same Wi-Fi.", 14, "#8a96a6", false, dp(12)));
+        root.addView(text("N E X A I", 22, "#2ee6c8", true, 0));
+        root.addView(text("Connect to NexAi on your computer", 18, "#eaf0f3", false, dp(24)));
+        root.addView(text("On your computer open NexAi → Tutorial → turn on phone access, then copy the private link shown there and paste it below. Your phone and computer must be on the same Wi-Fi.", 14, "#8a96a6", false, dp(12)));
 
         final EditText input = new EditText(this);
         input.setHint("https://192.168.1.20:8766/?key=…");
@@ -214,7 +214,7 @@ public class MainActivity extends Activity {
                 if (!u.startsWith("http")) u = "https://" + u;
                 Uri uri = Uri.parse(u);
                 if (uri.getHost() == null || uri.getHost().isEmpty()) {
-                    showSetup(u, "That doesn't look like a Nexus link.");
+                    showSetup(u, "That doesn't look like a NexAi link.");
                     return;
                 }
                 prefs.edit().putString(KEY_URL, u).apply();
@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
         root.addView(go, glp);
 
         Button back = new Button(this);
-        back.setText("Use Nexus on this phone instead");
+        back.setText("Use NexAi on this phone instead");
         back.setAllCaps(false);
         back.setBackgroundColor(Color.parseColor("#1b2230"));
         back.setTextColor(Color.parseColor("#eaf0f3"));

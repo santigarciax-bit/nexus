@@ -24,9 +24,9 @@ jobs:
           NEXUS_HEADLESS: "1"
         run: |
           uname -m
-          test -x "$HOME/.local/bin/nexus"
-          test -f "$HOME/.local/share/applications/nexus.desktop"
-          "$HOME/.local/bin/nexus" --no-browser > nexus.log 2>&1 &
+          test -x "$HOME/.local/bin/nexai"
+          test -f "$HOME/.local/share/applications/nexai.desktop"
+          "$HOME/.local/bin/nexai" --no-browser > nexus.log 2>&1 &
           for i in $(seq 1 90); do curl -sf http://127.0.0.1:8765/auth/providers && break; sleep 2; done; echo
           curl -sf http://127.0.0.1:8765/auth/providers | grep -q '"github": *true'
           curl -sf -X POST -d '{"text":"Hello from the installer test"}' "http://127.0.0.1:8765/tts?voice=gb-f" -o hello.wav

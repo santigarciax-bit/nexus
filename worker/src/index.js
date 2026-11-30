@@ -1,4 +1,4 @@
-// Nexus Cloud: the hosted service behind the Nexus apps.
+// NexAi Cloud: the hosted service behind the NexAi apps.
 //  - holds the Gemini key (a secret on Cloudflare, never in the apps)
 //  - gives each device a signed token and a daily message limit
 //  - one Cloudflare Agent per device: remembers facts and sets reminders (Agents SDK, tool calling)
@@ -50,7 +50,7 @@ async function meter(env, name, period, limit, peek = false) {
   const r = await env.METER.get(env.METER.idFromName(name)).fetch("https://meter/" + (peek ? "peek" : "hit"), { method: "POST", body: JSON.stringify({ period, limit }) });
   return r.json();
 }
-const LIMIT_MSG = "You've used today's free Nexus Cloud messages. Add your own free Gemini key in Settings → AI models for more, or come back tomorrow.";
+const LIMIT_MSG = "You've used today's free NexAi Cloud messages. Add your own free Gemini key in Settings → AI models for more, or come back tomorrow.";
 
 // ---------- model choice: the newest Gemini Flash the key can use ----------
 let modelCache = { name: "", t: 0 };
@@ -93,17 +93,17 @@ function cleanContents(c) {
 
 async function gate(env, req) {
   const id = await deviceId(env, req);
-  if (!id) return { err: json({ error: "auth", message: "Please reopen Nexus and try again." }, 401) };
+  if (!id) return { err: json({ error: "auth", message: "Please reopen NexAi and try again." }, 401) };
   const dev = await meter(env, "dev:" + id, today(), num(env.DAILY_PER_DEVICE, 40));
   if (!dev.ok) return { err: json({ error: "limit", message: LIMIT_MSG }, 429) };
   const all = await meter(env, "global", today(), num(env.DAILY_GLOBAL, 1500));
-  if (!all.ok) return { err: json({ error: "busy", message: "Nexus Cloud is very busy today. Try again tomorrow, or add your own free Gemini key in Settings → AI models." }, 429) };
+  if (!all.ok) return { err: json({ error: "busy", message: "NexAi Cloud is very busy today. Try again tomorrow, or add your own free Gemini key in Settings → AI models." }, 429) };
   return { id };
 }
 
 function upstreamError(status) {
-  if (status === 429) return json({ error: "upstream_limit", message: "Nexus Cloud's free quota is used up for now. Try again in a little while, or add your own free Gemini key in Settings → AI models." }, 429);
-  return json({ error: "upstream", message: "Nexus Cloud isn't available right now. Please try again in a moment." }, 502);
+  if (status === 429) return json({ error: "upstream_limit", message: "NexAi Cloud's free quota is used up for now. Try again in a little while, or add your own free Gemini key in Settings → AI models." }, 429);
+  return json({ error: "upstream", message: "NexAi Cloud isn't available right now. Please try again in a moment." }, 502);
 }
 
 // ---------- Cloudflare Workers AI: the free fallback when Gemini can't answer ----------
@@ -118,7 +118,7 @@ async function fallbackStream(env, system, contents) {
     ...contents.map((m) => ({ role: m.role === "model" ? "assistant" : "user", content: m.parts.map((p) => p.text || "").join(" ").trim() || "(picture)" })),
   ];
   try {
-    const stream = await env.AI.run(env.FALLBACK_MODEL || "@cf/meta/llama-3.1-8b-instruct", { messages, stream: true, max_tokens: 1024 });
+    const stream = await env.AI.run(env.FALLBACK_MODEL || "@cf/zai-org/glm-4.7-flash", { messages, stream: true, max_tokens: 1024 });
     let buf = "";
     const tf = new TransformStream({
       transform(chunk, ctrl) {
@@ -127,7 +127,10 @@ async function fallbackStream(env, system, contents) {
         for (const p of parts) {
           const line = p.split(/\r?\n/).find((l) => l.startsWith("data:")); if (!line) continue;
           const d = line.slice(5).trim(); if (d === "[DONE]") continue;
-          try { const t = JSON.parse(d).response; if (t) ctrl.enqueue(enc.encode(sseChunk(t))); } catch { /* skip */ }
+          try {   // Workers AI models stream either {response} or OpenAI-style {choices:[{delta:{content}}]}
+            const j = JSON.parse(d), t = j.response ?? j.choices?.[0]?.delta?.content ?? j.choices?.[0]?.text;
+            if (t) ctrl.enqueue(enc.encode(sseChunk(t)));
+          } catch { /* skip */ }
         }
       },
     });
@@ -145,7 +148,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     try {
-      if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, service: "nexus-cloud", agents: true, fallback: !!env.AI, gateway: !!env.AI_GATEWAY_URL });
+      if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, service: "nexai-cloud", agents: true, fallback: !!env.AI, gateway: !!env.AI_GATEWAY_URL });
 
       if (url.pathname === "/v1/register" && req.method === "POST") {
         const ip = req.headers.get("CF-Connecting-IP") || "unknown";
@@ -178,6 +181,8 @@ export default {
         if (!contents) return json({ error: "bad_request", message: "That request wasn't understood." }, 400);
         const g = await gate(env, req); if (g.err) return g.err;
         const system = typeof body.system === "string" ? body.system.slice(0, 2000) : "";
+        // No Gemini key yet (or it was removed): answer with the free Workers AI model instead.
+        if (!env.GEMINI_API_KEY) return (await fallbackStream(env, system, contents)) || upstreamError(503);
         const model = await pickModel(env);
 
         // The general assistant is a real agent: it can remember things and set reminders.
@@ -216,7 +221,7 @@ export default {
 
       return json({ error: "not_found" }, 404);
     } catch (e) {
-      return json({ error: "server_error", message: "Nexus Cloud hit a problem. Please try again." }, 500);
+      return json({ error: "server_error", message: "NexAi Cloud hit a problem. Please try again." }, 500);
     }
   },
 };

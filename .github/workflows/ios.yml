@@ -41,7 +41,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p out Payload
           cp -R ios/build-device/Build/Products/Release-iphoneos/Nexus.app Payload/
-          zip -qry out/Nexus-ios.ipa Payload
+          zip -qry out/NexAi-ios.ipa Payload
           ls -lh out
 
       - name: Build for the simulators
@@ -79,4 +79,4 @@ jobs:
           path: out/
 
       - name: Attach the IPA to the release
-        run: gh release upload "$TAG" out/Nexus-ios.ipa --clobber --repo "${{ github.repository }}"
+        run: gh release upload "$TAG" out/NexAi-ios.ipa --clobber --repo "${{ github.repository }}"
