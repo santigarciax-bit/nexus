@@ -33,7 +33,11 @@ run_one() {
   xcrun simctl terminate "$UDID" $BUNDLE || true
   # then with a link, as if the user had pasted it
   xcrun simctl launch "$UDID" $BUNDLE -NexusURL "https://127.0.0.1:8766/?key=$KEY"
-  sleep 14
+  for i in $(seq 1 40); do   # wait for the page to report in (slow simulators need longer)
+    tail -n +"$((BEFORE + 1))" "$OUT/server.log" | grep -q "REPORT MIC" && break
+    sleep 3
+  done
+  sleep 3
   xcrun simctl io "$UDID" screenshot "$OUT/$KIND-2-connected.png"
   tail -n +"$((BEFORE + 1))" "$OUT/server.log" > "$OUT/$KIND-server.log"
   xcrun simctl terminate "$UDID" $BUNDLE || true
