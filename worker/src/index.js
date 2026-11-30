@@ -1,18 +1,24 @@
-// Nexus Cloud: a small service that lets the Nexus apps use Google Gemini with no setup.
-// It holds the Gemini key (a secret on Cloudflare, never in the apps), gives each device a signed token,
-// limits how much each device and the whole service can use per day, and passes messages straight through.
-// It does not store anything you send.
+// Nexus Cloud: the hosted service behind the Nexus apps.
+//  - holds the Gemini key (a secret on Cloudflare, never in the apps)
+//  - gives each device a signed token and a daily message limit
+//  - one Cloudflare Agent per device: remembers facts and sets reminders (Agents SDK, tool calling)
+//  - sends Gemini traffic through Cloudflare AI Gateway when AI_GATEWAY_URL is set (logs, caching, limits)
+//  - falls back to Cloudflare Workers AI when Gemini is out of quota or down
+// It does not store chat messages. It stores only what a device asks it to remember, and its reminders.
+import { Agent, getAgentByName } from "agents";
 
 const enc = new TextEncoder();
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "content-type, authorization",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Max-Age": "86400",
 };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
+const withCors = (res) => { const h = new Headers(res.headers); for (const [k, v] of Object.entries(CORS)) h.set(k, v); h.set("Cache-Control", "no-store"); return new Response(res.body, { status: res.status, headers: h }); };
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
-const GEMINI = (env) => (env.GEMINI_BASE || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
+// Gemini goes through Cloudflare AI Gateway when one is configured.
+const GEMINI = (env) => env.AI_GATEWAY_URL ? env.AI_GATEWAY_URL.replace(/\/$/, "") + "/google-ai-studio" : (env.GEMINI_BASE || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
 
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
@@ -100,12 +106,46 @@ function upstreamError(status) {
   return json({ error: "upstream", message: "Nexus Cloud isn't available right now. Please try again in a moment." }, 502);
 }
 
+// ---------- Cloudflare Workers AI: the free fallback when Gemini can't answer ----------
+const sseChunk = (text) => "data: " + JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text }] } }] }) + "\r\n\r\n";
+const sseText = (text) => new Response(sseChunk(text), { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", ...CORS } });
+async function fallbackStream(env, system, contents) {
+  if (!env.AI) return null;
+  const used = await meter(env, "fallback", today(), num(env.DAILY_FALLBACK, 300));
+  if (!used.ok) return null;
+  const messages = [
+    ...(system ? [{ role: "system", content: system }] : []),
+    ...contents.map((m) => ({ role: m.role === "model" ? "assistant" : "user", content: m.parts.map((p) => p.text || "").join(" ").trim() || "(picture)" })),
+  ];
+  try {
+    const stream = await env.AI.run(env.FALLBACK_MODEL || "@cf/meta/llama-3.1-8b-instruct", { messages, stream: true, max_tokens: 1024 });
+    let buf = "";
+    const tf = new TransformStream({
+      transform(chunk, ctrl) {
+        buf += new TextDecoder().decode(chunk, { stream: true });
+        const parts = buf.split(/\r?\n\r?\n/); buf = parts.pop();
+        for (const p of parts) {
+          const line = p.split(/\r?\n/).find((l) => l.startsWith("data:")); if (!line) continue;
+          const d = line.slice(5).trim(); if (d === "[DONE]") continue;
+          try { const t = JSON.parse(d).response; if (t) ctrl.enqueue(enc.encode(sseChunk(t))); } catch { /* skip */ }
+        }
+      },
+    });
+    return new Response(stream.pipeThrough(tf), { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "x-nexus-fallback": "workers-ai", ...CORS } });
+  } catch { return null; }
+}
+
+const geminiCall = (env, model, method, body) => fetch(`${GEMINI(env)}/v1beta/models/${model}:${method}`, {
+  method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(body),
+});
+
+// ---------- the Worker ----------
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     try {
-      if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, service: "nexus-cloud" });
+      if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, service: "nexus-cloud", agents: true, fallback: !!env.AI, gateway: !!env.AI_GATEWAY_URL });
 
       if (url.pathname === "/v1/register" && req.method === "POST") {
         const ip = req.headers.get("CF-Connecting-IP") || "unknown";
@@ -121,6 +161,16 @@ export default {
         return json({ used: (await meter(env, "dev:" + id, today(), limit, true)).used, limit });
       }
 
+      // Memory and reminders live in this device's own Agent.
+      if (url.pathname.startsWith("/v1/agent/")) {
+        const id = await deviceId(env, req);
+        if (!id) return json({ error: "auth" }, 401);
+        const agent = await getAgentByName(env.NEXUS_AGENT, id);
+        const init = { method: req.method };
+        if (req.method === "POST") init.body = await req.text();
+        return withCors(await agent.fetch(new Request("https://agent" + url.pathname.slice("/v1/agent".length) + url.search, init)));
+      }
+
       if (url.pathname === "/v1/chat" && req.method === "POST") {
         if ((+req.headers.get("content-length") || 0) > num(env.MAX_BODY_BYTES, 6e6)) return json({ error: "too_large", message: "That message is too large." }, 413);
         let body; try { body = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
@@ -129,15 +179,26 @@ export default {
         const g = await gate(env, req); if (g.err) return g.err;
         const system = typeof body.system === "string" ? body.system.slice(0, 2000) : "";
         const model = await pickModel(env);
-        const call = (web) => fetch(`${GEMINI(env)}/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-          body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents, ...(web ? { tools: [{ google_search: {} }] } : {}), generationConfig: { maxOutputTokens: 2048 } }),
+
+        // The general assistant is a real agent: it can remember things and set reminders.
+        if (body.agent === true) {
+          const agent = await getAgentByName(env.NEXUS_AGENT, g.id);
+          const res = await agent.fetch(new Request("https://agent/run", { method: "POST", body: JSON.stringify({ system, contents, model }) }));
+          if (res.ok) return withCors(res);
+          const fb = [429, 500, 502, 503, 504].includes(res.status) ? await fallbackStream(env, system, contents) : null;
+          return fb || upstreamError(res.status);
+        }
+
+        const call = (web) => geminiCall(env, model, "streamGenerateContent?alt=sse", {
+          ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents, ...(web ? { tools: [{ google_search: {} }] } : {}), generationConfig: { maxOutputTokens: 2048 },
         });
         // Assistants that look things up on the web ask for Google Search; fall back to a plain answer if it isn't available.
         let up = await call(body.web === true);
         if (!up.ok && body.web === true && [400, 403, 404].includes(up.status)) up = await call(false);
-        if (!up.ok) return upstreamError(up.status);
+        if (!up.ok) {
+          const fb = [429, 500, 502, 503, 504].includes(up.status) ? await fallbackStream(env, system, contents) : null;
+          return fb || upstreamError(up.status);
+        }
         return new Response(up.body, { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", ...CORS } });
       }
 
@@ -147,11 +208,7 @@ export default {
         if (audio.length < 100 || audio.length > 3e6) return json({ error: "bad_request" }, 400);
         const g = await gate(env, req); if (g.err) return g.err;
         const model = await pickModel(env);
-        const up = await fetch(`${GEMINI(env)}/v1beta/models/${model}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/wav", data: bytesToB64(audio) } }, { text: "Transcribe this audio exactly. Reply with only the words that were spoken, or nothing if there is no speech." }] }] }),
-        });
+        const up = await geminiCall(env, model, "generateContent", { contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/wav", data: bytesToB64(audio) } }, { text: "Transcribe this audio exactly. Reply with only the words that were spoken, or nothing if there is no speech." }] }] });
         if (!up.ok) return upstreamError(up.status);
         const j = await up.json();
         return json({ text: ((j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("")).trim() });
@@ -163,6 +220,93 @@ export default {
     }
   },
 };
+
+// ---------- the Agent: one per device ----------
+const TOOLS = [{ functionDeclarations: [
+  { name: "remember", description: "Save a short fact about the user to remember in future chats (a preference, a name, a plan). Use it when the user asks you to remember something or shares a lasting preference.", parameters: { type: "OBJECT", properties: { fact: { type: "STRING", description: "The fact, as one short sentence." } }, required: ["fact"] } },
+  { name: "forget", description: "Forget a saved fact. Give the fact's id from the remembered list.", parameters: { type: "OBJECT", properties: { id: { type: "INTEGER", description: "The id of the fact to forget." } }, required: ["id"] } },
+  { name: "set_reminder", description: "Set a reminder that will show up in the user's app at the right time.", parameters: { type: "OBJECT", properties: { text: { type: "STRING", description: "What to remind the user about." }, minutes_from_now: { type: "NUMBER", description: "How many minutes from now (1 to 43200)." } }, required: ["text", "minutes_from_now"] } },
+  { name: "list_reminders", description: "List the user's upcoming reminders.", parameters: { type: "OBJECT", properties: {} } },
+  { name: "cancel_reminder", description: "Cancel a reminder by id.", parameters: { type: "OBJECT", properties: { id: { type: "INTEGER", description: "The reminder id." } }, required: ["id"] } },
+] }];
+
+export class NexusAgent extends Agent {
+  async onStart() {
+    this.sql`CREATE TABLE IF NOT EXISTS memory (id INTEGER PRIMARY KEY AUTOINCREMENT, fact TEXT NOT NULL, t INTEGER NOT NULL)`;
+    this.sql`CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, due INTEGER NOT NULL, fired INTEGER NOT NULL DEFAULT 0, acked INTEGER NOT NULL DEFAULT 0)`;
+  }
+
+  async onRequest(request) {
+    const u = new URL(request.url);
+    const json2 = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
+    if (u.pathname === "/run" && request.method === "POST") return this.run(await request.json());
+    if (u.pathname === "/memory" && request.method === "GET") return json2({ memory: this.sql`SELECT id, fact FROM memory ORDER BY id DESC` });
+    const m = u.pathname.match(/^\/memory\/(\d+)$/);
+    if (m && request.method === "DELETE") { this.sql`DELETE FROM memory WHERE id = ${+m[1]}`; return json2({ ok: true }); }
+    if (u.pathname === "/reminders" && request.method === "GET") {
+      const now = Date.now();
+      this.sql`UPDATE reminders SET fired = 1 WHERE fired = 0 AND due <= ${now}`;   // belt and braces next to the scheduled callback
+      const rows = u.searchParams.get("due") ? this.sql`SELECT id, text, due FROM reminders WHERE fired = 1 AND acked = 0 ORDER BY due` : this.sql`SELECT id, text, due, fired, acked FROM reminders WHERE acked = 0 ORDER BY due`;
+      return json2({ reminders: rows, now });
+    }
+    if (u.pathname === "/reminders/ack" && request.method === "POST") {
+      const { ids } = await request.json();
+      for (const id of (Array.isArray(ids) ? ids : []).slice(0, 50)) this.sql`UPDATE reminders SET acked = 1, fired = 1 WHERE id = ${+id}`;
+      return json2({ ok: true });
+    }
+    return json2({ error: "not_found" }, 404);
+  }
+
+  // Runs when a scheduled reminder comes due.
+  async onReminder(payload) { this.sql`UPDATE reminders SET fired = 1 WHERE id = ${payload.id}`; }
+
+  async tool(name, a) {
+    a = a || {};
+    switch (name) {
+      case "remember": {
+        const fact = String(a.fact || "").trim().slice(0, 300);
+        if (!fact) return { ok: false, error: "nothing to remember" };
+        if (this.sql`SELECT COUNT(*) AS n FROM memory`[0].n >= 100) return { ok: false, error: "memory is full; ask the user what to forget" };
+        this.sql`INSERT INTO memory (fact, t) VALUES (${fact}, ${Date.now()})`;
+        return { ok: true };
+      }
+      case "forget": this.sql`DELETE FROM memory WHERE id = ${+a.id || 0}`; return { ok: true };
+      case "set_reminder": {
+        const text = String(a.text || "").trim().slice(0, 200), mins = Math.min(43200, Math.max(1, +a.minutes_from_now || 0));
+        if (!text || !mins) return { ok: false, error: "needs text and minutes_from_now" };
+        const due = Date.now() + mins * 60000;
+        this.sql`INSERT INTO reminders (text, due) VALUES (${text}, ${due})`;
+        const id = this.sql`SELECT last_insert_rowid() AS id`[0].id;
+        await this.schedule(new Date(due), "onReminder", { id });
+        return { ok: true, id, due_in_minutes: mins };
+      }
+      case "list_reminders": return { reminders: this.sql`SELECT id, text, due FROM reminders WHERE acked = 0 AND fired = 0 ORDER BY due` };
+      case "cancel_reminder": this.sql`UPDATE reminders SET acked = 1, fired = 1 WHERE id = ${+a.id || 0}`; return { ok: true };
+      default: return { ok: false, error: "unknown tool" };
+    }
+  }
+
+  // The agent loop: let Gemini call tools until it has an answer.
+  async run({ system, contents, model }) {
+    const env = this.env;
+    const facts = this.sql`SELECT id, fact FROM memory ORDER BY id DESC LIMIT 40`;
+    const sys = (system || "") + (facts.length ? "\nWhat you remember about this user (use it naturally, don't recite it):\n" + facts.map((f) => `- [${f.id}] ${f.fact}`).join("\n") : "")
+      + "\nYou have tools: remember (save lasting facts), forget, set_reminder, list_reminders, cancel_reminder. Use them when asked, then confirm briefly in your answer.";
+    const convo = contents.slice();
+    for (let i = 0; i < 4; i++) {
+      const r = await geminiCall(env, model, "generateContent", { systemInstruction: { parts: [{ text: sys }] }, contents: convo, tools: TOOLS, generationConfig: { maxOutputTokens: 2048 } });
+      if (!r.ok) return new Response(JSON.stringify({ error: "upstream" }), { status: r.status, headers: { "Content-Type": "application/json" } });
+      const parts = (await r.json()).candidates?.[0]?.content?.parts || [];
+      const calls = parts.filter((p) => p.functionCall);
+      if (!calls.length) return sseText(parts.map((p) => p.text || "").join("") || "…");
+      convo.push({ role: "model", parts });   // keep the model's own parts (including any thought signatures)
+      const results = [];
+      for (const c of calls) results.push({ functionResponse: { name: c.functionCall.name, response: await this.tool(c.functionCall.name, c.functionCall.args) } });
+      convo.push({ role: "user", parts: results });
+    }
+    return sseText("I got stuck while using my tools. Could you try asking again?");
+  }
+}
 
 // One small database per counter (a device, a network address, or the whole service) and one for the signing secret.
 export class Meter {

@@ -19,3 +19,5 @@ ios/Web/
 worker/node_modules/
 worker/.wrangler/
 worker/.dev.vars
+
+worker/wrangler.test.toml

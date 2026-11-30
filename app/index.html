@@ -435,6 +435,7 @@ function wakeWebStart(){
 const CLOUD_URL="";   /* Nexus Cloud address - filled in when the service is deployed */
 const CBASE=()=>(localStorage.getItem("nx_cloud_base")||CLOUD_URL).replace(/\/$/,"");
 const CLOUD=()=>!!CBASE();
+try{if(window.Notification&&Notification.permission==="default")setTimeout(()=>{if(CLOUD()&&location.protocol!=="file:")Notification.requestPermission().catch(()=>{})},20000)}catch{}
 const WEB_BASE="https://santigarciax-bit.github.io/nexus/app/";
 const SITE_DEFAULT="https://project-nexus-ai.base44.app";
 const SITE=()=>(LS.get("nx_site_url","")||SITE_DEFAULT).replace(/\/$/,"");
@@ -504,7 +505,7 @@ async function cloudFetch(path,o={}){
  if(r.status===401){LS.set("nx_cloud_token","");r=await go()}return r}
 async function cloudErr(r){let m="";try{m=(await r.json()).message||""}catch{}return new Error(m||"Nexus Cloud error ("+r.status+").")}
 async function cloudStream(model,history,system,signal,onText,x){
- const r=await cloudFetch("/v1/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system,contents:toContents(history),...(x&&x.web?{web:true}:{})})});
+ const r=await cloudFetch("/v1/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system,contents:toContents(history),...(x&&x.web?{web:true}:{}),...(x&&x.agent?{agent:true}:{})})});
  if(!r.ok)throw await cloudErr(r);onText(sourcesText(await readSse(r,onText),x))}
 /* ---- Your Nexus site: questions go to your Base44 app (its nexusAsk service) and its answer is read here ---- */
 function siteQuestion(history,system){
@@ -617,7 +618,7 @@ async function runChat(c,opts={}){
  const A=ASSISTANTS.find(a=>a.id===(c.a||"nexus"))||ASSISTANTS[0];
  const wantsPic=(lastUser&&DRAW.test(lastUser.content||""))||A.image;
  const system=SYS+(A.system?A.system+" ":"")+(opts.voice?VOICE_RULE:"")+(wantsPic?"The user wants a picture. Reply with ONE short sentence, then the drawing as a complete, self-contained SVG (with viewBox, no scripts, no external links) inside a ```svg code block. Use rich colours, gradients and detail.":"");
- const onT=t=>{ai.content+=t;paintLast(ai.content);if(opts.onText)opts.onText(t)},x={web:A.web,voice:opts.voice,persona:A.id==="nexus"?"":A.name+" ("+A.tag+")"};
+ const onT=t=>{ai.content+=t;paintLast(ai.content);if(opts.onText)opts.onText(t)},x={web:A.web,agent:A.id==="nexus",voice:opts.voice,persona:A.id==="nexus"?"":A.name+" ("+A.tag+")"};
  try{
   let done=false;
   if(A.image&&p==="gemini"&&S.gemImage&&S.gemImage.length){   /* real pictures from a Gemini image model */
@@ -660,10 +661,24 @@ function homeView(){const c=curChat(),A=curA();
  :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>What can I help with?</h2><p>${greeting().replace(".","")} — I'm Nexus. Ask me anything, attach a photo, or tap the waveform to talk.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`);
  return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">${esc(A.name.toUpperCase())}</span><span class="pill" id="micpill" style="display:none"></span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
  <div id="scroll">${body}</div><footer class="in"><div class="pend" id="pend"></div><div class="box"><button class="send" title="Attach an image" onclick="$('#file').click()">📎</button><input type="file" id="file" accept="image/*" multiple hidden onchange="onFile(this)"/><textarea id="ta" rows="1" placeholder="${esc(A.ph)}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="vmbtn" title="Voice mode" onclick="startVoiceMode()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">${esc(A.foot)}</div></footer>`}
+async function agentLoad(){const box=$("#agentbox");if(!box)return;
+ try{const[m,r]=await Promise.all([cloudFetch("/v1/agent/memory").then(x=>x.json()),cloudFetch("/v1/agent/reminders").then(x=>x.json())]);
+  const mem=m.memory||[],rem=r.reminders||[];
+  box.innerHTML=`<div class="d" style="margin:0 0 6px"><b>What Nexus remembers</b> — tell Nexus “remember that…” in a chat, or “forget…”.</div>
+   ${mem.length?mem.map(f=>`<div class="ci" style="padding:2px 4px"><span class="sbtn" style="cursor:default;white-space:normal">• ${esc(f.fact)}</span><button class="ib sm" style="opacity:1" title="Forget" onclick="agentForget(${f.id})">✕</button></div>`).join(""):`<div class="d" style="margin:0 0 8px">Nothing yet.</div>`}
+   <div class="d" style="margin:12px 0 6px"><b>Reminders</b> — try “remind me in 10 minutes to stretch”.</div>
+   ${rem.length?rem.map(x=>`<div class="d" style="margin:0 0 4px">⏰ ${esc(x.text)} <span class="mdl">· ${new Date(x.due).toLocaleString()}</span></div>`).join(""):`<div class="d" style="margin:0">No reminders.</div>`}`
+ }catch{box.innerHTML=`<div class="d">Couldn't load Nexus's memory right now.</div>`}}
+async function agentForget(id){await cloudFetch("/v1/agent/memory/"+id,{method:"DELETE"});agentLoad()}
+/* reminders set by the Nexus agent show up here when they come due (while the app is open) */
+async function remindersTick(){if(!CLOUD()||!S.user||!LS.get("nx_cloud_token",""))return;
+ try{const r=await cloudFetch("/v1/agent/reminders?due=1");if(!r.ok)return;const j=await r.json(),list=j.reminders||[];if(!list.length)return;
+  for(const x of list){toast("⏰ "+x.text);try{if(window.Notification&&Notification.permission==="granted")new Notification("Nexus reminder",{body:x.text})}catch{}}
+  await cloudFetch("/v1/agent/reminders/ack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:list.map(x=>x.id)})})}catch{}}
 async function cloudStatus(){try{const r=await cloudFetch("/v1/status");if(!r.ok)return;const j=await r.json(),e=$("#cloudstat");if(e)e.textContent=`Today: ${j.used} of ${j.limit} messages used.`}catch{}}
 function modelsSection(){const k=GKEY(),loc=S.groups.some(g=>g.label.startsWith("On this"));
  return `<div class="sec"><h3>AI models</h3><div class="d">Choose what powers Nexus. Switch any time from the menu at the top of the chat.</div>
- ${CLOUD()?`<b>Nexus Cloud (free, no setup)</b><div class="d" style="margin:4px 0 14px">Works with no key. Your messages pass through the Nexus Cloud service to Google Gemini. Nexus doesn't store them, but Google's free tier may use them to improve its products. Each device gets a daily message limit. <span id="cloudstat"></span></div>`:""}
+ ${CLOUD()?`<b>Nexus Cloud (free, no setup)</b><div class="d" style="margin:4px 0 14px">Works with no key. Your messages pass through the Nexus Cloud service to Google Gemini. Nexus doesn't store them, but Google's free tier may use them to improve its products. Each device gets a daily message limit. <span id="cloudstat"></span></div><div id="agentbox" style="margin:0 0 16px"></div>`:""}
  <b>${CLOUD()?"Your own Gemini key (unlimited)":"Google Gemini (free key)"}</b>
  <div class="d" style="margin:4px 0 8px">${k?`Key saved (••••${esc(k.slice(-4))}). ${S.gemini?.length?S.gemini.length+" models available.":S.geminiErr?esc(S.geminiErr):""}`:"Not connected."} Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--primary)">aistudio.google.com/apikey</a>. Your messages are sent to Google, and the free tier may use them to improve Google's products. The key is stored only on this device.</div>
  <input class="f" id="gk2" type="password" placeholder="${k?"Paste a new key to replace it":"AIza…"}" autocomplete="off"/><div class="err" id="gmsg"></div>
@@ -738,13 +753,14 @@ function render(){
  else{app.innerHTML=shell(r==="settings"?settingsView():r==="tutorial"?tutorialView():homeView());
   if(innerWidth<=720)$("#side")?.classList.add("closed");
   if(r==="tutorial"&&ENV.server){loadPhoneInfo();fetch("/nexus-key").then(x=>x.json()).then(k=>{const e=$("#nxkey");if(e)e.textContent=k.key})}
-  if(r==="settings"&&CLOUD())cloudStatus();
+  if(r==="settings"&&CLOUD()){cloudStatus();agentLoad()}
   if(r==="home"){micPill();renderPending();loadModels().then(()=>{if(!S.model&&!window._welcomed){window._welcomed=1;welcomeDialog()}});updateSend();const qs=new URLSearchParams(location.search+"&"+(location.hash.split("?")[1]||"")),q=qs.get("ask");
    if(qs.get("voice")&&!window._voiced){window._voiced=1;S.settings.speak=true;LS.set("nx_settings",S.settings);if(!q)setTimeout(()=>startVoiceMode(),600)}
    if(q&&!window._asked){window._asked=1;send(q)}
    if(S.settings.wake)wakeStart()}else{wakeStop()}
   $("#scroll")&&($("#scroll").scrollTop=1e9)}}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
+setInterval(remindersTick,60000);
 detectEnv().then(()=>{console.log('NEXUS_ENV secure='+isSecureContext+' standalone='+!ENV.server);render()});
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="127.0.0.1"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
