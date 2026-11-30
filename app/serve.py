@@ -534,7 +534,15 @@ if __name__ == "__main__":
         except Exception as e:
             print("Phone HTTPS server not started:", e)
     threading.Thread(target=start_ollama, daemon=True).start()
-    threading.Thread(target=lambda: (whisper(), [piper(v) for v in VOICES]), daemon=True).start()  # warm up
+    def warm_up():  # load speech models in the background; on small computers (Raspberry Pi) load only what is used
+        try:
+            ram = next((int(l.split()[1]) / 1048576 for l in open("/proc/meminfo") if l.startswith("MemTotal")), 99)
+        except Exception:
+            ram = 99
+        whisper()
+        for v in (VOICES if ram >= 3 else ["gb-m"]):
+            piper(v)
+    threading.Thread(target=warm_up, daemon=True).start()
     url = f"http://127.0.0.1:{PORT}/"
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)

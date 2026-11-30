@@ -1,0 +1,79 @@
+name: Build and test the iPhone and iPad app
+
+# Builds an unsigned IPA (for sideloading), then installs the app in an iPhone and an iPad
+# simulator, connects it to a stand-in Nexus server over self-signed HTTPS and checks the page loads.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the IPA to"
+        required: true
+        default: "v1.3.0"
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: cd ios && xcodegen generate
+
+      - name: Build for iPhone and iPad (unsigned)
+        run: |
+          xcodebuild -project ios/Nexus.xcodeproj -scheme Nexus -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build-device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p out Payload
+          cp -R ios/build-device/Build/Products/Release-iphoneos/Nexus.app Payload/
+          zip -qry out/Nexus-ios.ipa Payload
+          ls -lh out
+
+      - name: Build for the simulators
+        run: |
+          xcodebuild -project ios/Nexus.xcodeproj -scheme Nexus -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build-sim \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Start the stand-in Nexus server (HTTPS, self-signed)
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 2 -subj "/CN=localhost" 2>/dev/null
+          nohup python3 android/test/server.py cert.pem key.pem > out/server.log 2>&1 &
+          sleep 3; cat out/server.log
+
+      - name: Test in iPhone and iPad simulators
+        run: bash ios/test/run_sim_test.sh ios/build-sim/Build/Products/Release-iphonesimulator/Nexus.app
+
+      - name: Check results
+        run: |
+          fail=0
+          for d in iPhone iPad; do
+            key=$(echo "$d" | tr 'A-Z' 'a-z')
+            f="out/$d-server.log"
+            echo "--- $d"; cat "$f" 2>/dev/null || true
+            if grep -q "GET /?key=$key" "$f"; then echo "PASS: $d app connected over self-signed HTTPS"; else echo "FAIL: $d app never reached the server"; fail=1; fi
+            grep -q "REPORT secure:true" "$f" && echo "PASS: $d page is a secure context" || echo "INFO: $d secure context not reported"
+            grep -q "REPORT MIC:granted" "$f" && echo "PASS: $d microphone granted" || echo "INFO: $d microphone not granted ($(grep 'REPORT MIC' "$f" | tail -1))"
+          done
+          exit $fail
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test-output
+          path: out/
+
+      - name: Attach the IPA to the release
+        run: gh release upload "$TAG" out/Nexus-ios.ipa --clobber --repo "${{ github.repository }}"

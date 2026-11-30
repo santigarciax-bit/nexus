@@ -25,7 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-22.04, name: linux }
+          - { os: ubuntu-22.04, name: linux, arch: x86_64 }
+          - { os: ubuntu-22.04-arm, name: linux, arch: arm64 }
           - { os: macos-latest, name: macos, arch: arm64 }
           - { os: macos-15-intel, name: macos, arch: x86_64 }
     runs-on: ${{ matrix.os }}
@@ -79,7 +80,7 @@ jobs:
           if [ "${{ matrix.name }}" = "macos" ]; then
             ditto -c -k --keepParent dist/Nexus.app "out/Nexus-macos-${{ matrix.arch }}.zip"
           else
-            tar -czf out/Nexus-linux-x86_64.tar.gz -C dist Nexus
+            tar -czf "out/Nexus-linux-${{ matrix.arch }}.tar.gz" -C dist Nexus
           fi
           ls -lh out
 
