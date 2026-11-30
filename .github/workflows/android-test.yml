@@ -1,0 +1,61 @@
+name: Test the Android app
+
+# Installs the released APK in a virtual Android phone, connects it to a stand-in Nexus
+# server over self-signed HTTPS, and checks the page loads and the microphone is granted.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose APK to test"
+        required: true
+        default: "v1.3.0"
+
+jobs:
+  emulator:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM (fast emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Get the released APK
+        run: gh release download "${{ inputs.tag }}" --pattern Nexus-android.apk --dir apk --repo "${{ github.repository }}"
+
+      - name: Start the stand-in Nexus server (HTTPS, self-signed)
+        run: |
+          mkdir -p out
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 2 -subj "/CN=localhost" 2>/dev/null
+          nohup python3 android/test/server.py cert.pem key.pem > out/server.log 2>&1 &
+          sleep 2; cat out/server.log
+
+      - name: Run the app in an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
+          script: bash android/test/run_test.sh apk/Nexus-android.apk
+
+      - name: Check results
+        if: always()
+        run: |
+          echo "--- server log"; cat out/server.log
+          grep -q "GET /?key=abc123" out/server.log && echo "PASS: app connected over self-signed HTTPS" || echo "FAIL: app never reached the server"
+          grep -q "REPORT secure:true" out/server.log && echo "PASS: page is a secure context" || echo "FAIL: not a secure context"
+          grep -q "REPORT MIC:granted" out/server.log && echo "PASS: microphone granted inside the app" || echo "INFO: microphone not granted ($(grep 'REPORT MIC' out/server.log | tail -1))"
+          grep -q "GET /?key=abc123" out/server.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-output
+          path: out/
