@@ -1,4 +1,4 @@
-﻿name: Build macOS and Linux apps
+﻿name: Build macOS, Linux and Android apps
 
 # Runs when a release is published (and can be run by hand). It builds Nexus on real
 # macOS and Linux machines and attaches the downloads to that release.
@@ -21,7 +21,8 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-22.04, name: linux }
-          - { os: macos-latest, name: macos }
+          - { os: macos-latest, name: macos, arch: arm64 }
+          - { os: macos-15-intel, name: macos, arch: x86_64 }
     runs-on: ${{ matrix.os }}
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -71,10 +72,52 @@ jobs:
         run: |
           mkdir -p out
           if [ "${{ matrix.name }}" = "macos" ]; then
-            ditto -c -k --keepParent dist/Nexus.app out/Nexus-macos-arm64.zip
+            ditto -c -k --keepParent dist/Nexus.app "out/Nexus-macos-${{ matrix.arch }}.zip"
           else
             tar -czf out/Nexus-linux-x86_64.tar.gz -C dist Nexus
           fi
+          ls -lh out
+
+      - name: Attach to the release
+        shell: bash
+        run: gh release upload "$TAG" out/* --clobber --repo "${{ github.repository }}"
+
+  android:
+    runs-on: ubuntu-22.04
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Restore the signing key
+        shell: bash
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/NexLocal.p12"
+          echo "NEXUS_KEYSTORE=$RUNNER_TEMP/NexLocal.p12" >> "$GITHUB_ENV"
+          echo "NEXUS_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: Build the APK
+        run: gradle -p android assembleRelease --no-daemon
+
+      - name: Check the APK (package, permissions, signature)
+        shell: bash
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt" dump badging "$APK" | grep -E "^package:|uses-permission|launchable-activity" || true
+          "$BT/apksigner" verify --print-certs "$APK"
+          mkdir -p out
+          cp "$APK" out/Nexus-android.apk
           ls -lh out
 
       - name: Attach to the release

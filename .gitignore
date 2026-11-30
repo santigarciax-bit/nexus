@@ -6,3 +6,9 @@ nexus-key.txt
 auth.json
 phone-access.flag
 __pycache__/
+
+android-signing/
+*.p12
+android/.gradle/
+android/app/build/
+local.properties

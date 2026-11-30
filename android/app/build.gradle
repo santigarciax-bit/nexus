@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.nexus.assistant'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.nexus.assistant'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Signed with a key kept in GitHub secrets so every build can update the one before it.
+    signingConfigs {
+        release {
+            def ks = System.getenv('NEXUS_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'PKCS12'
+                storePassword System.getenv('NEXUS_KEYSTORE_PASSWORD')
+                keyAlias 'NexLocal'
+                keyPassword System.getenv('NEXUS_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('NEXUS_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
