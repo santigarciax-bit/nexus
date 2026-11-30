@@ -15,3 +15,7 @@ local.properties
 
 android/app/src/main/assets/
 ios/Web/
+
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars

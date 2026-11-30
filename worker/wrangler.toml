@@ -1,0 +1,18 @@
+name = "nexus-cloud"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Limits. Change them any time and run `npm run deploy` again.
+[vars]
+DAILY_PER_DEVICE = "40"        # messages per device per day
+DAILY_GLOBAL = "1500"          # messages for the whole service per day (protects the free Gemini quota)
+REGISTER_PER_IP_HOUR = "20"    # new devices per network address per hour
+MAX_BODY_BYTES = "6000000"
+
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "Meter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Meter"]

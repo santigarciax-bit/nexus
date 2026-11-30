@@ -1,0 +1,13 @@
+{
+  "name": "nexus-cloud",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Nexus Cloud: the hosted service behind the Nexus apps (Cloudflare Worker)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

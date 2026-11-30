@@ -123,6 +123,11 @@ footer.in{border-top:1px solid var(--border);padding:16px 24px 10px}
 .pt{position:relative}.pt img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
 .pt button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--sec);font-size:10px}
 .dlg a,.page a,.opt2 a{color:var(--primary)}
+.pill{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.pill.ok{color:var(--primary)}.pill.ok:before{background:var(--primary)}
+.pill.bad{color:#ef4444}.pill.bad:before{background:#ef4444}
+@media(max-width:720px){.pill{display:none}}
 .msg{display:flex;gap:12px;padding:14px 0}
 .msg.user{justify-content:flex-end}
 .msg.user .mc{max-width:82%;display:flex;flex-direction:column;align-items:flex-end}
@@ -349,7 +354,10 @@ async function listen({maxMs=15000,waitMs=6000,silenceMs=1200,cancel=()=>false})
 const blobB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]);f.readAsDataURL(b)});
 async function stt(f32){
  if(ENV.server){const r=await fetch("/stt",{method:"POST",body:toWav(f32)});return(await r.json()).text||""}
- if(!GKEY())throw new Error("Add your free Gemini key in Settings to use your voice.");
+ if(!GKEY()){
+  if(!CLOUD())throw new Error("Add your free Gemini key in Settings to use your voice.");
+  const r=await cloudFetch("/v1/stt",{method:"POST",headers:{"Content-Type":"audio/wav"},body:toWav(f32)});
+  if(!r.ok)throw await cloudErr(r);return((await r.json()).text||"").trim()}
  const model=(S.gemini?.find(m=>/flash/.test(m.id)&&!/lite/.test(m.id))||S.gemini?.[0])?.id||"models/gemini-2.5-flash";
  const r=await gFetch(`/v1beta/${model}:generateContent`,{method:"POST",body:JSON.stringify({contents:[{role:"user",parts:[{inline_data:{mime_type:"audio/wav",data:await blobB64(toWav(f32))}},{text:"Transcribe this audio exactly. Reply with only the words that were spoken, or nothing if there is no speech."}]}]})});
  if(!r.ok)throw await gErr(r);const j=await r.json();return(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim()}
@@ -362,7 +370,8 @@ async function dictate(autoSend){
  catch(e){micBtn(false);alert("Microphone unavailable: "+(e.message||e))}
  dictating=false;micBtn(false);if(S.settings.wake)wakeStart()}
 async function wakeStart(){
- if(!ENV.server||wakeOn||dictating||S.speaking||S.busy||!S.user||route().split("?")[0]!=="home"||!S.settings.wake)return;
+ if(!ENV.server)return wakeWebStart();
+ if(wakeOn||dictating||S.speaking||S.busy||!S.user||route().split("?")[0]!=="home"||!S.settings.wake)return;
  wakeOn=true;const gen=++wakeGen;
  try{while(wakeGen===gen&&S.settings.wake&&!dictating&&!S.speaking&&!S.busy){
    const a=await listen({maxMs:4000,waitMs:1500,silenceMs:600,cancel:()=>wakeGen!==gen});
@@ -374,8 +383,26 @@ async function wakeStart(){
      return dictate(true)}}}}
  catch{S.settings.wake=false;LS.set("nx_settings",S.settings)}
  wakeOn=false}
-function wakeStop(){wakeGen++;wakeOn=false}
+function wakeStop(){wakeGen++;wakeOn=false;webWakeStop()}
+/* In the web app and phone apps there is no offline Whisper, so use the browser's own speech service where it exists. */
+const SRAPI=window.SpeechRecognition||window.webkitSpeechRecognition;let webWake=null;
+function webWakeStop(){if(webWake){webWake.onend=null;try{webWake.stop()}catch{}webWake=null}}
+function wakeWebStart(){
+ if(!SRAPI||webWake||ENV.server||!S.settings.wake||VM.on||S.speaking||S.busy||!S.user||route().split("?")[0]!=="home")return;
+ const r=new SRAPI();r.continuous=true;r.interimResults=true;r.lang="en-US";webWake=r;
+ r.onresult=e=>{const raw=[...e.results].slice(e.resultIndex).map(x=>x[0].transcript).join(" "),m=raw.match(/\b(nexus|nexis|nex us|next us)\b[\s,.:;!?-]*/i);
+  if(!m)return;const rest=raw.slice(m.index+m[0].length).trim();webWakeStop();
+  if(rest.split(/\s+/).filter(Boolean).length>=2)send(rest);else startVoiceMode()};
+ r.onend=()=>{webWake=null;if(S.settings.wake)setTimeout(wakeWebStart,500)};r.onerror=()=>{};
+ try{r.start()}catch{webWake=null}}
 /* ---------- AI models: Gemini (cloud, free key) and Ollama (this computer) ---------- */
+const CLOUD_URL="";   /* Nexus Cloud address - filled in when the service is deployed */
+const CBASE=()=>(localStorage.getItem("nx_cloud_base")||CLOUD_URL).replace(/\/$/,"");
+const CLOUD=()=>!!CBASE();
+const WEB_BASE="https://santigarciax-bit.github.io/nexus/app/";
+const SITE_DEFAULT="https://project-nexus-ai.base44.app";
+const SITE=()=>(LS.get("nx_site_url","")||SITE_DEFAULT).replace(/\/$/,"");
+const SKEY=()=>LS.get("nx_site_key","");
 const GKEY=()=>LS.get("nx_gemini_key","");
 const GBASE=()=>localStorage.getItem("nx_gemini_base")||"https://generativelanguage.googleapis.com";
 const gFetch=(path,o={})=>fetch(GBASE()+path,{...o,headers:{"Content-Type":"application/json","x-goog-api-key":GKEY(),...(o.headers||{})}});
@@ -389,11 +416,13 @@ async function gemModels(){const r=await gFetch("/v1beta/models?pageSize=200");i
  const rank=n=>/flash/.test(n)?(/lite/.test(n)?1:0):2;
  return((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/^models\/gemini/.test(m.name)&&!bad.test(m.name))
   .map(m=>({id:m.name,label:(m.displayName||m.name.replace("models/",""))})).sort((a,b)=>rank(a.id)-rank(b.id)||b.id.localeCompare(a.id))}
-function parseModel(id){id=id||"";return id.startsWith("gemini:")?{p:"gemini",name:id.slice(7)}:{p:"local",name:id.replace(/^local:/,"")}}
-const modelLabel=id=>parseModel(id).name.replace("models/","");
+function parseModel(id){id=id||"";return id.startsWith("site:")?{p:"site",name:id.slice(5)}:id.startsWith("cloud:")?{p:"cloud",name:id.slice(6)}:id.startsWith("gemini:")?{p:"gemini",name:id.slice(7)}:{p:"local",name:id.replace(/^local:/,"")}}
+const modelLabel=id=>parseModel(id).p==="site"?"Nexus site":parseModel(id).p==="cloud"?"Nexus Cloud":parseModel(id).name.replace("models/","");
 async function loadModels(){
  S.groups=[];
  if(ENV.server){try{const j=await(await fetch("/api/tags")).json();const n=(j.models||[]).map(m=>m.name);if(n.length)S.groups.push({label:"On this computer (private)",items:n.map(x=>({id:"local:"+x,label:x}))})}catch{}}
+ if(SKEY())S.groups.push({label:"Your Nexus site",items:[{id:"site:nexus",label:"Nexus site (your Base44 app)"}]});
+ if(CLOUD())S.groups.push({label:"Nexus Cloud (free, no setup)",items:[{id:"cloud:nexus",label:"Nexus (cloud)"}]});
  if(GKEY()){try{if(!S.gemini)S.gemini=await gemModels();S.geminiErr=null}catch(e){S.geminiErr=e.message}
   if(S.gemini?.length)S.groups.push({label:"Google Gemini (cloud, free key)",items:S.gemini.map(m=>({id:"gemini:"+m.id,label:m.label}))})}
  const all=S.groups.flatMap(g=>g.items.map(i=>i.id));
@@ -405,15 +434,56 @@ async function ollamaStream(model,history,system,signal,onText){
  const r=await fetch("/api/chat",{method:"POST",signal,body:JSON.stringify({model,stream:true,messages})});
  if(!r.ok)throw new Error("The local AI isn't answering. Is Ollama running?");
  await readNdjson(r,d=>{if(d.message?.content)onText(d.message.content)})}
-async function geminiStream(model,history,system,signal,onText){
- const contents=history.map(m=>({role:m.role==="assistant"?"model":"user",parts:[...(m.images||[]).map(i=>({inline_data:{mime_type:i.mime,data:i.data}})),{text:m.content||" "}]}));
- const r=await gFetch(`/v1beta/${model}:streamGenerateContent?alt=sse`,{method:"POST",signal,body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents})});
- if(!r.ok)throw await gErr(r);
+const toContents=h=>h.map(m=>({role:m.role==="assistant"?"model":"user",parts:[...(m.images||[]).map(i=>({inline_data:{mime_type:i.mime,data:i.data}})),{text:m.content||" "}]}));
+async function readSse(r,onText){
  const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split(/\r?\n\r?\n/);buf=parts.pop();
   for(const p of parts){const line=p.split(/\r?\n/).find(l=>l.startsWith("data:"));if(!line)continue;let d;try{d=JSON.parse(line.slice(5))}catch{continue}
    const t=(d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("");if(t)onText(t);
    if(d.promptFeedback?.blockReason)throw new Error("Gemini blocked that request ("+d.promptFeedback.blockReason+").")}}}
+async function geminiStream(model,history,system,signal,onText){
+ const r=await gFetch(`/v1beta/${model}:streamGenerateContent?alt=sse`,{method:"POST",signal,body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:toContents(history)})});
+ if(!r.ok)throw await gErr(r);await readSse(r,onText)}
+/* ---- Nexus Cloud: the hosted service. Each device gets its own token; the Gemini key never leaves the service. ---- */
+async function cloudToken(){let t=LS.get("nx_cloud_token","");
+ if(!t){let r;try{r=await fetch(CBASE()+"/v1/register",{method:"POST"})}catch{throw new Error("Can't reach Nexus Cloud. Check your internet connection.")}
+  if(!r.ok){let m="";try{m=(await r.json()).message}catch{}throw new Error(m||"Nexus Cloud isn't available right now.")}
+  t=(await r.json()).token;LS.set("nx_cloud_token",t)}return t}
+async function cloudFetch(path,o={}){
+ const go=async()=>fetch(CBASE()+path,{...o,headers:{...(o.headers||{}),Authorization:"Bearer "+await cloudToken()}});
+ let r;try{r=await go()}catch(e){if(!(e instanceof TypeError))throw e;throw new Error("Can't reach Nexus Cloud. Check your internet connection.")}
+ if(r.status===401){LS.set("nx_cloud_token","");r=await go()}return r}
+async function cloudErr(r){let m="";try{m=(await r.json()).message||""}catch{}return new Error(m||"Nexus Cloud error ("+r.status+").")}
+async function cloudStream(model,history,system,signal,onText){
+ const r=await cloudFetch("/v1/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system,contents:toContents(history)})});
+ if(!r.ok)throw await cloudErr(r);await readSse(r,onText)}
+/* ---- Your Nexus site: questions go to your Base44 app (its nexusAsk service) and its answer is read here ---- */
+function siteQuestion(history,system){
+ const turns=history.slice(-9);const last=turns[turns.length-1];
+ const voice=/spoken voice conversation/.test(system||"")?"(Answer in short spoken sentences, no formatting.) ":"";
+ if(turns.length<2)return voice+(last.content||"");
+ const ctx=turns.slice(0,-1).map(m=>(m.role==="user"?"User: ":"Nexus: ")+(m.content||"").slice(0,600)).join("\n");
+ return voice+"Conversation so far:\n"+ctx+"\n\nUser: "+(last.content||"")}
+async function siteAsk(question,signal){
+ let r;try{r=await fetch(SITE()+"/functions/nexusAsk",{method:"POST",signal,headers:{"Content-Type":"application/json","x-nexus-key":SKEY()},body:JSON.stringify({q:question})})}
+ catch(e){if(e.name==="AbortError")throw e;throw new Error("Couldn't reach your Nexus site. Check your internet connection and the site address in Settings.")}
+ if(r.status===401||r.status===403)throw new Error("Your Nexus site didn't accept the key. Check it in Settings → AI models → Your Nexus site.");
+ if(!r.ok)throw new Error("Your Nexus site answered with an error ("+r.status+").");
+ let j;try{j=await r.json()}catch{throw new Error("Your Nexus site sent a reply Nexus couldn't read.")}
+ const t=j.reply??j.answer??j.response??j.text??j.message??(typeof j==="string"?j:"");
+ if(!String(t).trim())throw new Error("Your Nexus site sent an empty answer.");
+ return String(t)}
+async function siteStream(model,history,system,signal,onText){
+ if(history.some(m=>m.images?.length))throw new Error("Your Nexus site can't read photos. Pick another model from the menu to ask about a picture.");
+ onText(await siteAsk(siteQuestion(history,system),signal))}
+async function saveSite(){const url=($("#su")?.value||"").trim().replace(/\/$/,""),key=($("#sk")?.value||"").trim(),msg=t=>{const m=$("#smsg");if(m)m.textContent=t};
+ if(url&&!/^https:\/\//.test(url))return msg("The site address must start with https://");
+ if(!key&&!SKEY())return msg("Paste your site key first.");
+ const oldU=LS.get("nx_site_url",""),oldK=SKEY();
+ LS.set("nx_site_url",url);if(key)LS.set("nx_site_key",key);msg("Asking your site a test question…");
+ try{const a=await siteAsk("Reply with just the word: ready");msg("");await loadModels();toast("Nexus site connected ✓");render()}
+ catch(e){LS.set("nx_site_url",oldU);LS.set("nx_site_key",oldK);msg(e.message)}}
+async function removeSite(){if(!await uiConfirm("Remove your Nexus site key from this device?","Remove"))return;LS.set("nx_site_key","");await loadModels();render()}
 const SYS="You are Nexus, a helpful, concise and friendly personal AI assistant. Use simple Markdown when it helps (lists, **bold**, code blocks). ";
 const DRAW=/^\s*(please\s+)?(draw|paint|sketch|illustrate|design|create an? (image|picture|logo|icon))\b/i;
 async function saveGeminiKey(inputId){const el=document.getElementById(inputId),k=(el?.value||"").trim(),msg=t=>{const m=$("#gmsg");if(m)m.textContent=t};
@@ -443,7 +513,7 @@ function vmMute(){VM.muted=!VM.muted;const b=$("#vmmute");if(b){b.classList.togg
 async function startVoiceMode(){
  if(VM.on)return;
  if(!S.model)return needSetup();
- if(!ENV.server&&!GKEY())return toast("Voice mode needs your free Gemini key — add it in Settings → AI models.");
+ if(!ENV.server&&!GKEY()&&!CLOUD())return toast("Voice mode needs your free Gemini key — add it in Settings → AI models.");
  if(!navigator.mediaDevices?.getUserMedia)return toast("This browser can't use the microphone here.");
  VM.on=true;VM.muted=false;VM.interrupt=false;VM.gen++;wakeStop();stopSpeaking();
  const d=document.createElement("div");
@@ -496,7 +566,7 @@ async function runChat(c,opts={}){
  S.busy=true;S.abort=new AbortController();updateSend();
  const lastUser=[...c.messages].reverse().find(x=>x.role==="user"),{p,name}=parseModel(S.model);
  const system=SYS+(opts.voice?VOICE_RULE:"")+(lastUser&&DRAW.test(lastUser.content||"")?"The user wants a picture. Reply with ONE short sentence, then the drawing as a complete, self-contained SVG (with viewBox, no scripts, no external links) inside a ```svg code block. Use rich colours, gradients and detail.":"");
- try{await(p==="gemini"?geminiStream:ollamaStream)(name,c.messages.slice(0,-1),system,S.abort.signal,t=>{ai.content+=t;paintLast(ai.content);if(opts.onText)opts.onText(t)})}
+ try{await(p==="site"?siteStream:p==="cloud"?cloudStream:p==="gemini"?geminiStream:ollamaStream)(name,c.messages.slice(0,-1),system,S.abort.signal,t=>{ai.content+=t;paintLast(ai.content);if(opts.onText)opts.onText(t)})}
  catch(e){if(e.name!=="AbortError"){ai.content+=(ai.content?"\n\n":"")+"⚠ "+(e.message||e);paintLast(ai.content)}}
  S.busy=false;save();updateSend();render();
  if(opts.voice){}else if(S.settings.speak&&ai.content&&!ai.content.startsWith("⚠"))speak(ai.content);else if(S.settings.wake)wakeStart()}
@@ -504,6 +574,8 @@ async function regen(){const c=curChat();if(!c||S.busy)return;while(c.messages.l
 function copyMsg(i){copyText(curChat().messages[i].content);toast("Copied")}
 function speakMsg(i){speak(curChat().messages[i].content)}
 function paintLast(t){const els=document.querySelectorAll(".msg.ai .body");const el=els[els.length-1];if(el){el.innerHTML=md(t);$("#scroll").scrollTop=1e9}}
+function micPill(){const el=$("#micpill");if(!el||!navigator.permissions?.query)return;
+ navigator.permissions.query({name:"microphone"}).then(st=>{const show=()=>{el.style.display="";el.className="pill "+(st.state==="granted"?"ok":st.state==="denied"?"bad":"");el.textContent=st.state==="granted"?"MIC READY":st.state==="denied"?"MIC BLOCKED":"MIC OFF"};show();st.onchange=show}).catch(()=>{})}
 function updateSend(){const b=$("#sendb");if(b){b.className="send"+(S.busy?" go":"");b.textContent=S.busy?"■":"↑"}}
 /* ---------- images ---------- */
 function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res({mime:"image/jpeg",data:c.toDataURL("image/jpeg",.85).split(",")[1]})};im.onerror=rej;im.src=url})}
@@ -526,14 +598,21 @@ function msgHtml(m,i,last){const u=m.role==="user";
 function homeView(){const c=curChat();
  const body=c?`<div class="col">${c.messages.map((m,i)=>msgHtml(m,i,i===c.messages.length-1)).join("")}</div>`
  :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>What can I help with?</h2><p>${greeting().replace(".","")} — I'm Nexus. Ask me anything, attach a photo, or tap the waveform to talk.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`;
- return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">NEXUS</span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
+ return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">NEXUS</span><span class="pill" id="micpill" style="display:none"></span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
  <div id="scroll">${body}</div><footer class="in"><div class="pend" id="pend"></div><div class="box"><button class="send" title="Attach an image" onclick="$('#file').click()">📎</button><input type="file" id="file" accept="image/*" multiple hidden onchange="onFile(this)"/><textarea id="ta" rows="1" placeholder="Message Nexus" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="vmbtn" title="Voice mode" onclick="startVoiceMode()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">Nexus can make mistakes. Check important info.</div></footer>`}
+async function cloudStatus(){try{const r=await cloudFetch("/v1/status");if(!r.ok)return;const j=await r.json(),e=$("#cloudstat");if(e)e.textContent=`Today: ${j.used} of ${j.limit} messages used.`}catch{}}
 function modelsSection(){const k=GKEY(),loc=S.groups.some(g=>g.label.startsWith("On this"));
  return `<div class="sec"><h3>AI models</h3><div class="d">Choose what powers Nexus. Switch any time from the menu at the top of the chat.</div>
- <b>Google Gemini (free key)</b>
+ ${CLOUD()?`<b>Nexus Cloud (free, no setup)</b><div class="d" style="margin:4px 0 14px">Works with no key. Your messages pass through the Nexus Cloud service to Google Gemini. Nexus doesn't store them, but Google's free tier may use them to improve its products. Each device gets a daily message limit. <span id="cloudstat"></span></div>`:""}
+ <b>${CLOUD()?"Your own Gemini key (unlimited)":"Google Gemini (free key)"}</b>
  <div class="d" style="margin:4px 0 8px">${k?`Key saved (••••${esc(k.slice(-4))}). ${S.gemini?.length?S.gemini.length+" models available.":S.geminiErr?esc(S.geminiErr):""}`:"Not connected."} Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--primary)">aistudio.google.com/apikey</a>. Your messages are sent to Google, and the free tier may use them to improve Google's products. The key is stored only on this device.</div>
  <input class="f" id="gk2" type="password" placeholder="${k?"Paste a new key to replace it":"AIza…"}" autocomplete="off"/><div class="err" id="gmsg"></div>
  <div class="row" style="margin-top:8px"><button class="opt" onclick="saveGeminiKey('gk2')">${k?"Replace key":"Save &amp; check"}</button>${k?`<button class="opt" onclick="removeGeminiKey()">Remove key</button>`:""}</div>
+ <div style="height:16px"></div><b>Your Nexus site (Base44)</b>
+ <div class="d" style="margin:4px 0 8px">Send your questions to your own Nexus website and read its answers here. ${SKEY()?`Connected to ${esc(SITE())} (key saved ••••${esc(SKEY().slice(-4))}).`:"Not connected."} Your site key is stored only on this device and is sent only to your site. Replies come all at once, and the site can't read photos.</div>
+ <input class="f" id="su" placeholder="${esc(SITE_DEFAULT)}" value="${esc(LS.get("nx_site_url",""))}"/>
+ <input class="f" id="sk" type="password" style="margin-top:8px" placeholder="${SKEY()?"Paste a new site key to replace it":"Your site key (x-nexus-key)"}" autocomplete="off"/><div class="err" id="smsg"></div>
+ <div class="row" style="margin-top:8px"><button class="opt" onclick="saveSite()">${SKEY()?"Save &amp; test":"Connect &amp; test"}</button>${SKEY()?`<button class="opt" onclick="removeSite()">Remove key</button>`:""}</div>
  <div style="height:16px"></div><b>On this computer</b>
  <div class="d" style="margin:4px 0 0">${ENV.server?(loc?"Ollama is connected. Private and offline.":"No local model found. Install Ollama and run: ollama pull qwen2.5:1.5b"):"Not available in this app. The desktop app (Windows, macOS, Linux) runs models on your own computer."}</div>
  ${window.NexusApp?`<button class="opt" style="margin-top:10px" onclick="NexusApp.connectComputer()">Connect to my computer…</button>`:""}</div>`}
@@ -551,10 +630,20 @@ function settingsView(){const s=S.settings;
  <div class="sw"><div><b>Listen for “Nexus”</b><div class="d" style="margin:0">The microphone stays open while Nexus is on screen, and speech is only processed on this PC. It goes quiet while I'm speaking and while you're dictating.</div></div><button class="tg ${s.wake?"on":""}" onclick="set('wake',!S.settings.wake)"></button></div>
  <div class="d" style="margin:8px 0 0">Runs fully offline on this PC (Whisper). Works while Nexus is open in a tab.</div></div>
  <div class="sec"><h3>Phone &amp; assistants</h3><div class="d">Install Nexus on your phone, then reach it hands-free through Siri or Google Assistant.</div><button class="opt" onclick="go('tutorial')">Step-by-step tutorial →</button></div>`:""}
+ ${(!ENV.server&&SRAPI)?`<div class="sec"><h3>Wake word</h3><div class="d">Say “Nexus” and I'll start listening. Uses your browser's speech service, so it needs an internet connection and works while Nexus is open.</div>
+ <div class="sw"><div><b>Listen for “Nexus”</b><div class="d" style="margin:0">Say “Nexus” on its own to start voice mode, or “Nexus, what's the weather?” in one go to ask right away.</div></div><button class="tg ${s.wake?"on":""}" onclick="set('wake',!S.settings.wake)"></button></div></div>`:""}
  <div class="sec"><h3>Your data</h3><div class="d">Chats, settings and keys are stored only on this device. Clearing the app's data erases them.</div></div></div>`}
-function helpView(){return `<div class="page"><h1><button class="ib" onclick="go('home')">←</button>HELP</h1>
- <div class="sec"><h3>How Nexus works here</h3><div class="d">This is the standalone Nexus app: it talks to Google Gemini using your own free key, so it works on its own with no computer needed. Add or change the key in <a onclick="go('settings')" style="color:var(--primary);cursor:pointer">Settings → AI models</a>.</div>
- <ol class="steps"><li>Get a free key at aistudio.google.com/apikey.</li><li>Paste it in Settings, then pick a Gemini model from the menu at the top of the chat.</li><li>Ask anything, attach a photo with 📎, or dictate with 🎤.</li></ol></div>
+function helpView(){const hands=WEB_BASE+"?voice=1",ask=WEB_BASE+"?voice=1&ask=",skey=SKEY();
+ return `<div class="page"><h1><button class="ib" onclick="go('home')">←</button>HELP</h1>
+ <div class="sec"><h3>How Nexus works here</h3><div class="d">This is the standalone Nexus app. ${CLOUD()?"It works right away through Nexus Cloud (free, with a daily limit). For unlimited use, add your own free Gemini key.":"It talks to Google Gemini using your own free key, or to your own Nexus site, so it works on its own with no computer needed."} Add or change them in <a onclick="go('settings')" style="color:var(--primary);cursor:pointer">Settings → AI models</a>.</div>
+ <ol class="steps"><li>Pick a model from the menu at the top of the chat.</li><li>Ask anything, attach a photo with 📎, dictate with 🎤, or tap the waveform for hands-free voice mode.</li></ol></div>
+ <div class="sec"><h3>Reach Nexus from Siri &amp; Gemini</h3><div class="d">Copy the link you need and follow the steps for your phone.</div>
+ <b>Hands-free link</b><div class="code">${hands}</div><b>Answer-a-question link</b><div class="code">${ask}</div></div>
+ <div class="sec"><h3>Siri (iPhone &amp; iPad)</h3><ol class="steps"><li>Tap + in Shortcuts.</li><li>Add Dictate Text.</li><li>Add URL Encode, then Open URLs with the answer link above followed by the encoded text.</li><li>Choose Add to Siri as “Ask Nexus”.</li><li>Say “Hey Siri, Ask Nexus”.</li></ol></div>
+ <div class="sec"><h3>Gemini &amp; Google Assistant</h3><ol class="steps"><li>Open Google Home → Automations.</li><li>When you say “Talk to Nexus”, open the hands-free link.</li><li>Say “Hey Google, Talk to Nexus”.</li></ol></div>
+ <div class="sec"><h3>Runs in the background (your Nexus site)</h3><div class="d">With your Nexus site connected, a shortcut can ask it directly and read the answer out loud without opening anything.</div>
+ <ol class="steps"><li>Add a Dictate Text action.</li><li>Add Get Contents of URL: the address below, method POST, one header <b>x-nexus-key</b> holding your site key, and a JSON field <b>q</b> set to Dictated Text.</li><li>Add Get Dictionary Value, key <b>reply</b>.</li><li>Add Speak Text with that value, then add the shortcut to Siri.</li></ol>
+ <b>Address</b><div class="code">${esc(SITE())}/functions/nexusAsk</div><b>Your site key</b><div class="code">${skey?"••••••••"+esc(skey.slice(-4)):"Not connected yet — add it in Settings."}</div>${skey?`<button class="opt" onclick="copyText(SKEY());toast('Key copied')">Copy key</button>`:""}<div class="d" style="margin-top:10px">Keep your key private — anyone with it can ask your site questions.</div></div>
  <div class="sec"><h3>Want it private and offline?</h3><div class="d">Install the Nexus desktop app on Windows, macOS or Linux. It runs AI models on your own computer with Ollama, and your phone can connect to it over Wi-Fi.</div></div></div>`}
 async function loadPhoneInfo(){const box=$("#phoneinfo");if(!box)return;
  let i;try{i=await(await fetch("/lan-info")).json()}catch{box.innerHTML='<div class="d">Open this page on the computer that runs Nexus to set up phone access.</div>';return}
@@ -589,7 +678,8 @@ function render(){
  else{app.innerHTML=shell(r==="settings"?settingsView():r==="tutorial"?tutorialView():homeView());
   if(innerWidth<=720)$("#side")?.classList.add("closed");
   if(r==="tutorial"&&ENV.server){loadPhoneInfo();fetch("/nexus-key").then(x=>x.json()).then(k=>{const e=$("#nxkey");if(e)e.textContent=k.key})}
-  if(r==="home"){renderPending();loadModels().then(()=>{if(!S.model&&!window._welcomed){window._welcomed=1;welcomeDialog()}});updateSend();const qs=new URLSearchParams(location.hash.split("?")[1]||""),q=qs.get("ask");
+  if(r==="settings"&&CLOUD())cloudStatus();
+  if(r==="home"){micPill();renderPending();loadModels().then(()=>{if(!S.model&&!window._welcomed){window._welcomed=1;welcomeDialog()}});updateSend();const qs=new URLSearchParams(location.search+"&"+(location.hash.split("?")[1]||"")),q=qs.get("ask");
    if(qs.get("voice")&&!window._voiced){window._voiced=1;S.settings.speak=true;LS.set("nx_settings",S.settings);if(!q)setTimeout(()=>startVoiceMode(),600)}
    if(q&&!window._asked){window._asked=1;send(q)}
    if(S.settings.wake)wakeStart()}else{wakeStop()}
