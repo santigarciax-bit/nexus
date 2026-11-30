@@ -1,0 +1,36 @@
+name: Test the Linux / Raspberry Pi installer
+
+# Runs tools/install-linux.sh on a regular x86_64 Linux machine and on a 64-bit ARM Linux
+# machine (the same CPU family as a Raspberry Pi), then starts the installed app.
+on:
+  workflow_dispatch:
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install with the script from this repository
+        run: bash tools/install-linux.sh
+
+      - name: Start the installed app and check it
+        env:
+          NEXUS_HEADLESS: "1"
+        run: |
+          uname -m
+          test -x "$HOME/.local/bin/nexus"
+          test -f "$HOME/.local/share/applications/nexus.desktop"
+          "$HOME/.local/bin/nexus" --no-browser > nexus.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8765/auth/providers && break; sleep 2; done; echo
+          curl -sf http://127.0.0.1:8765/auth/providers | grep -q '"github": *true'
+          curl -sf -X POST -d '{"text":"Hello from the installer test"}' "http://127.0.0.1:8765/tts?voice=gb-f" -o hello.wav
+          [ "$(wc -c < hello.wav)" -gt 5000 ]
+          curl -sf -X POST --data-binary @hello.wav http://127.0.0.1:8765/stt | tee stt.txt; echo
+          grep -qi "hello" stt.txt && echo "PASS: installed app serves, speaks and listens"
+          echo "memory: $(awk '/MemTotal/ {printf "%.1f GB", $2/1048576}' /proc/meminfo)"

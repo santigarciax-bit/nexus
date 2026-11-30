@@ -63,9 +63,9 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
  <div class="hero">
   <div class="orb"><b></b></div>
   <h1>Your personal AI,<br/><span>running on your PC.</span></h1>
-  <p class="sub">Nexus is a private AI assistant for Windows, macOS, Linux and Android. Chat, dictate, say “Nexus” to wake it, and hear natural voices — all offline, with nothing sent to the cloud.</p>
+  <p class="sub">Nexus is a private AI assistant for Windows, macOS, Linux, Raspberry Pi, Android, iPhone and iPad. Chat, dictate, say “Nexus” to wake it, and hear natural voices — all offline, with nothing sent to the cloud.</p>
   <a class="dl" id="dlmain" href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">⬇ Download for Windows</a>
-  <div class="alt">Also for: <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">Windows</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-arm64.zip">macOS (Apple Silicon)</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-x86_64.zip">macOS (Intel)</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-linux-x86_64.tar.gz">Linux</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk">Android</a> · <a href="#phone">iPhone</a></div>
+  <div class="alt">Also for: <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus.exe">Windows</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-arm64.zip">macOS (Apple Silicon)</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-x86_64.zip">macOS (Intel)</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-linux-x86_64.tar.gz">Linux</a> · <a href="#pi">Raspberry Pi</a> · <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk">Android</a> · <a href="#iphone">iPhone &amp; iPad</a></div>
   <div class="meta">Free · about 500 MB · single download, no installer<br/>
    Windows SHA-256: <code>24813fd1b039b175b6f587d7268dc466d4affdc7c9edf4d117b4ba4556d3149a</code></div>
  </div>
@@ -80,7 +80,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
    <div class="card"><div class="ic">🗣️</div><h3>Natural voices</h3><p>Four built-in British and American voices that read answers aloud, generated offline on your PC.</p></div>
    <div class="card"><div class="ic">🎨</div><h3>Draws pictures</h3><p>Ask it to draw and it creates an image you can save as an SVG file.</p></div>
    <div class="card"><div class="ic">🔑</div><h3>Sign in with Google, Apple or GitHub</h3><p>Use a social account or a local email login, or just continue as a guest. Your sign-in details stay on your PC.</p></div>
-   <div class="card"><div class="ic">📱</div><h3>On your phone too</h3><p>Install the Nexus app on Android, or open Nexus on any phone over your Wi-Fi and add it to your home screen. Siri and Google shortcuts work too.</p></div>
+   <div class="card"><div class="ic">📱</div><h3>On your phone too</h3><p>Apps for Android, iPhone and iPad, or open Nexus on any phone over your Wi-Fi and add it to your home screen. Siri and Google shortcuts work too.</p></div>
   </div>
  </section>
 
@@ -94,7 +94,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   </ol>
   <div style="height:26px"></div>
   <div class="req">
-   <div><b>System</b>Windows 10/11 (64-bit), macOS (Apple Silicon or Intel), Linux x86_64, or Android 7+ as a remote screen</div>
+   <div><b>System</b>Windows 10/11 (64-bit), macOS (Apple Silicon or Intel), Linux x86_64 or ARM64 (Raspberry Pi 3 and newer, 64-bit OS). Phones and tablets: Android 7+, iOS / iPadOS 15 and later</div>
    <div><b>Memory</b>8 GB RAM or more (more for bigger models)</div>
    <div><b>Disk</b>About 500 MB for Nexus, plus your models</div>
    <div><b>Requires</b>Ollama with at least one model</div>
@@ -107,9 +107,31 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <ol class="steps">
    <li><div><b>Turn on phone access on your computer</b><span>Open Nexus → <b>Tutorial</b> → “Turn on phone access”, then restart Nexus. Allow it through the firewall on <b>private networks</b> if asked. The Tutorial page then shows a private link for your phone.</span></div></li>
    <li><div><b>Android: install the Nexus app</b><span><a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk">Download Nexus-android.apk</a> on your phone and open it. Android will ask you to allow installs from your browser (one time), and Google Play Protect may warn that the app is from an unknown developer — Nexus is not on the Play Store. Open the app and paste the private link.</span></div></li>
-   <li><div><b>iPhone, or no app: use the browser</b><span>Open the private link in your phone’s browser, choose <b>Advanced → Proceed</b> when it warns the connection isn’t private (Nexus makes its own certificate; this is needed for the microphone), then <b>Add to Home Screen</b>.</span></div></li>
+   <li><div><b>iPhone and iPad: see below, or use the browser</b><span>Open the private link in Safari, choose <b>Show Details → visit this website</b> when it warns the connection isn’t private (Nexus makes its own certificate; this is needed for the microphone), then <b>Share → Add to Home Screen</b>. For the Nexus app, see “iPhone and iPad” below.</span></div></li>
   </ol>
   <p class="lead" style="margin-top:16px">Your computer must be on, with Nexus running, and on the same Wi-Fi as your phone.</p>
+ </section>
+
+ <section id="iphone">
+  <h2>iPhone and iPad</h2>
+  <p class="lead">A Nexus app for iOS and iPadOS 15 and later (built to run on the newest iOS and iPadOS too). Like the Android app, it opens Nexus running on your computer over your Wi-Fi.</p>
+  <ol class="steps">
+   <li><div><b>Download the app file</b><span><a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-ios.ipa">Nexus-ios.ipa</a> (a small file). Apple only lets apps from the App Store run directly, and Nexus isn’t on the App Store, so this file is <b>unsigned</b> and has to be installed with a free tool that signs it with your own Apple ID, such as <b>AltStore</b> or <b>Sideloadly</b>.</span></div></li>
+   <li><div><b>Install it with AltStore or Sideloadly</b><span>Pick the file in the tool and install it on your iPhone or iPad. With a free Apple ID the app needs re-signing every 7 days (the tool can do it automatically); a paid Apple Developer account lasts a year. On iOS 16 and later, turn on <b>Settings → Privacy &amp; Security → Developer Mode</b> first.</span></div></li>
+   <li><div><b>Connect it</b><span>Turn on phone access in Nexus on your computer (Tutorial page), open the Nexus app, and paste the private link. Allow the microphone and Local Network when iOS asks.</span></div></li>
+  </ol>
+  <p class="lead" style="margin-top:16px">Don’t want to sideload? The browser option above works on any iPhone or iPad, with no signing.</p>
+ </section>
+
+ <section id="pi">
+  <h2>Raspberry Pi</h2>
+  <p class="lead">Nexus runs on a Raspberry Pi 5, 4, 400, 500, 3 and Zero 2 W running the <b>64-bit</b> Raspberry Pi OS. Older boards that only run 32-bit systems (Pi 1, Pi 2 v1.1, Zero and Zero W) aren’t supported, because the speech software has no 32-bit ARM version.</p>
+  <ol class="steps">
+   <li><div><b>Install Nexus</b><span>In a terminal on the Pi: <code>curl -fsSL https://raw.githubusercontent.com/santigarciax-bit/nexus/main/tools/install-linux.sh | bash</code>. Or download <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-linux-arm64.tar.gz">Nexus-linux-arm64.tar.gz</a> and run <code>tar -xzf Nexus-linux-arm64.tar.gz &amp;&amp; ./Nexus</code>.</span></div></li>
+   <li><div><b>Install Ollama and a small model</b><span><code>curl -fsSL https://ollama.com/install.sh | sh</code>, then <code>ollama pull qwen2.5:1.5b</code>. Small models are best on a Pi.</span></div></li>
+   <li><div><b>Run it, or leave it running for your phone</b><span>Start with <code>nexus</code>. To keep it running in the background with phone access on (a headless Pi that serves your phone and tablet), install with <code>… | bash -s -- --service</code>.</span></div></li>
+  </ol>
+  <p class="lead" style="margin-top:16px">A Pi 5 or Pi 4 with 4 GB of memory or more feels comfortable. 2 GB works but is slow, and 1 GB boards are too small. Answers take longer than on a PC.</p>
  </section>
 
  <section id="faq">
@@ -121,15 +143,16 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <details><summary>macOS says Nexus can’t be opened</summary><p>Nexus isn’t signed with an Apple developer certificate yet. Right-click (or Control-click) <b>Nexus</b> → <b>Open</b> → <b>Open</b>. If macOS still refuses, run <code>xattr -cr Nexus.app</code> in Terminal. Use the Apple Silicon download for M1 and later Macs, and the Intel download for older Macs.</p></details>
   <details><summary>Do I need internet?</summary><p>Only once, to install Ollama and download a model. After that Nexus works fully offline.</p></details>
   <details><summary>Which model should I use?</summary><p>A small model such as <code>qwen2.5:1.5b</code> is fast on any PC. Larger models answer better but need more memory and are slower. Switch any time from the model menu at the top of the chat.</p></details>
+  <details><summary>Why isn’t the iPhone app on the App Store?</summary><p>Publishing to the App Store needs a paid Apple Developer account and Apple’s review. Until then the iPhone and iPad app is a file you install yourself with a free tool (AltStore or Sideloadly), or you can use Nexus in Safari with no installation.</p></details>
   <details><summary>Can I use it on my phone?</summary><p>Yes — see “Android, iPhone and tablets” above. Nexus runs on your computer and your phone opens it over your Wi-Fi. The Tutorial page also shows Siri and Google Assistant shortcuts.</p></details>
  </section>
 </div>
 <footer>Nexus · runs 100% on your own computer</footer>
 <script>
 const ua=navigator.userAgent,m=document.getElementById('dlmain');
-if(/Mac/.test(ua)&&!/iPhone|iPad/.test(ua)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-arm64.zip';m.textContent='⬇ Download for macOS'}
+if(/Mac/.test(ua)&&!/iPhone|iPad/.test(ua)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-macos-arm64.zip';m.textContent='⬇ Download for macOS'}
 else if(/Linux/.test(ua)&&!/Android/.test(ua)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-linux-x86_64.tar.gz';m.textContent='⬇ Download for Linux'}
-else if(/Android|iPhone|iPad/.test(ua)){if(/Android/.test(ua)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk';m.textContent='⬇ Download for Android'}else{m.href='#phone';m.textContent='📱 Set up on your iPhone'}}
+else if(/Android|iPhone|iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){if(/Android/.test(ua)){m.href='https://github.com/santigarciax-bit/nexus/releases/latest/download/Nexus-android.apk';m.textContent='⬇ Download for Android'}else{m.href='#iphone';m.textContent='📱 Set up on your iPhone or iPad'}}
 </script>
 </body>
 </html>
