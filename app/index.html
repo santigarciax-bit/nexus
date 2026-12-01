@@ -220,7 +220,7 @@ const curA=()=>ASSISTANTS.find(a=>a.id===S.assistant)||ASSISTANTS[0];
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 let S={user:LS.get("nx_session",null),chats:LS.get("nx_chats",[]),cur:null,busy:false,abort:null,settings:LS.get("nx_settings",{theme:"dark",accent:"teal",speak:false,rate:1,wake:false}),models:[],model:LS.get("nx_model","")};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-S.pending=[];S.q="";S.groups=[];S.gemini=null;S.assistant=LS.get("nx_assistant","nexus");
+S.pending=[];S.q="";S.groups=[];S.gemini=null;S.assistant=LS.get("nx_assistant","nexus");S.webOn=LS.get("nx_web",true);
 let ENV={server:false};   /* server = the NexAi desktop app (or a paired computer) is reachable */
 async function detectEnv(){try{const r=await fetch("/api/tags",{cache:"no-store"});const j=await r.json();ENV.server=Array.isArray(j.models)}catch{ENV.server=false}}
 /* WebViews ignore alert(); show a toast instead, and use our own dialogs for confirm/prompt */
@@ -355,6 +355,7 @@ async function sqPump(){if(SQ.playing)return;SQ.playing=true;const g=SQ.gen;S.sp
 function speakOne(t){return new Promise(res=>{let fin=false,audio=null;const done=()=>{if(fin)return;fin=true;SQ.cur=null;res()};
  SQ.cur={stop:()=>{try{audio&&audio.pause()}catch{}done()}};
  const dev=()=>{if(fin)return;if(!window.speechSynthesis)return done();const u=new SpeechSynthesisUtterance(t);u.rate=S.settings.rate;const v=pickVoice();if(v)u.voice=v;u.onend=u.onerror=done;speechSynthesis.speak(u)};
+ if(B44()&&S.settings.siteVoice){b44Voice(t).then(url=>{if(fin)return;audio=new Audio(url);audio.onended=audio.onerror=()=>done();return audio.play()}).catch(dev);return}
  if(S.settings.device||!ENV.server)return dev();
  fetch("/tts?voice="+(S.settings.voice||"gb-m"),{method:"POST",body:JSON.stringify({text:t})}).then(r=>{if(!r.ok)throw 0;return r.blob()})
   .then(b=>{if(fin)return;const url=URL.createObjectURL(b);audio=new Audio(url);audio.playbackRate=S.settings.rate;audio.onended=audio.onerror=()=>{URL.revokeObjectURL(url);done()};return audio.play()}).catch(dev)})}
@@ -440,6 +441,60 @@ const WEB_BASE="https://santigarciax-bit.github.io/nexus/app/";
 const SITE_DEFAULT="https://project-nexus-ai.base44.app";
 const SITE=()=>(LS.get("nx_site_url","")||SITE_DEFAULT).replace(/\/$/,"");
 const SKEY=()=>LS.get("nx_site_key","");
+/* ---- Your NexAi account (the website): sign in, then every assistant calls the website's own chat functions ---- */
+const B44_SITE="https://project-nexus-ai.base44.app",B44_APP="6aea2406a1a63b629cc62188";
+const B44_API=()=>localStorage.getItem("nx_b44_base")||B44_SITE+"/api/apps/"+B44_APP;
+const B44_TOKEN=()=>LS.get("nx_b44_token",""),B44_USER=()=>LS.get("nx_b44_user",null),B44=()=>!!B44_TOKEN();
+const B44_FN={nexus:"jarvisChat",lens:"lensChat",viber:"viberChat",toy:"carChat",heart:"healthChat"};
+const B44_MODE={nexus:"general",lens:"image",viber:"code",toy:"cars",heart:"health"};
+const B44_PRESET={"gb-m":"british-male","gb-f":"british-female","us-m":"american-male","us-f":"american-female"};
+const b44=(path,o={})=>fetch(B44_API()+path,{...o,headers:{"Content-Type":"application/json",...(o.headers||{}),...(B44_TOKEN()?{Authorization:"Bearer "+B44_TOKEN()}:{})}});
+function b44Logout(){LS.set("nx_b44_token","");LS.set("nx_b44_user",null)}
+async function b44Login(email,password){
+ let r;try{r=await fetch(B44_API()+"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})})}
+ catch{throw new Error("Couldn't reach the website. Check your internet connection.")}
+ let j={};try{j=await r.json()}catch{}
+ if(!r.ok||!j.access_token)throw new Error(/invalid/i.test(j.message||j.detail||"")?"That email or password isn't right.":(j.message||"Couldn't sign in ("+r.status+")."));
+ LS.set("nx_b44_token",j.access_token);LS.set("nx_b44_user",j.user||{email});return j}
+async function b44Chat(A,history,opts,signal){
+ const fn=B44_FN[A.id]||"jarvisChat";
+ if(history.some(m=>m.images&&m.images.length))throw new Error("The website's assistants can't read photos yet. Pick another model from the menu to ask about a picture.");
+ const messages=history.map(m=>({role:m.role,content:m.content||""}));
+ if(opts.voice&&messages.length){const l=messages[messages.length-1];messages[messages.length-1]={...l,content:"(Answer in short spoken sentences, no formatting.) "+l.content}}
+ const web=A.id==="heart"?true:(["nexus","toy"].includes(A.id)?S.webOn!==false:false);
+ let r;try{r=await b44("/functions/"+fn,{method:"POST",signal,body:JSON.stringify({messages,web})})}
+ catch(e){if(e.name==="AbortError")throw e;throw new Error("Couldn't reach the website. Check your internet connection.")}
+ if(r.status===401||r.status===403){b44Logout();await loadModels();throw new Error("Your NexAi session ended. Sign in again in Settings → AI models.")}
+ let j={};try{j=await r.json()}catch{}
+ const detail=j.error||(j.data&&j.data.error)||j.message;
+ if(!r.ok||!j.reply)throw new Error(detail||"That didn't come back — try again.");
+ return{reply:j.reply,image:j.image_url||null,web}}
+/* keep the website's conversation list in step, like the website itself does */
+async function b44Sync(c,A,userMsg,ai,web){
+ try{const now=()=>new Date().toISOString();
+  if(!c.b44id){const t=(userMsg.content||"").replace(/\s+/g," ").trim(),r=await b44("/entities/Conversation",{method:"POST",body:JSON.stringify({title:t.length>58?t.slice(0,58)+"…":t,preview:(userMsg.content||"").slice(0,140),last_message_at:now(),mode:B44_MODE[A.id]||"general"})});c.b44id=(await r.json()).id;save()}
+  await b44("/entities/Message",{method:"POST",body:JSON.stringify({conversation_id:c.b44id,role:"user",content:userMsg.content||"",used_web:!!web})});
+  await b44("/entities/Message",{method:"POST",body:JSON.stringify({conversation_id:c.b44id,role:"assistant",content:ai.content,image_url:ai.imageUrl||null,used_web:!!web})});
+  await b44("/entities/Conversation/"+c.b44id,{method:"PUT",body:JSON.stringify({preview:ai.content.slice(0,140),last_message_at:now()})})}catch{}}
+/* the website's natural AI voice (uses your AI credits, so it is off until you turn it on) */
+async function b44Voice(text){
+ const r=await b44("/functions/nexusSpeech",{method:"POST",body:JSON.stringify({text,preset:B44_PRESET[S.settings.voice||"gb-m"]||"british-male",rate:S.settings.rate||1})}),j=await r.json();
+ if(!r.ok||j.error||!j.file_uri)throw new Error(j.error||"no voice");
+ const s=await(await b44("/integration-endpoints/Core/CreateFileSignedUrl",{method:"POST",body:JSON.stringify({file_uri:j.file_uri,expires_in:3600})})).json();
+ if(!s.signed_url)throw new Error("no voice url");return s.signed_url}
+function b44LoginDialog(msg){
+ dlg(`<h3>Sign in to NexAi</h3><p>${msg||"Use the same account as the NexAi website to get all five assistants, web search and your saved conversations."}</p>
+ <label>Email</label><input class="f" id="be" type="email" autocomplete="username" autocapitalize="none"/>
+ <label>Password</label><input class="f" id="bp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')b44Submit()"/>
+ <div class="err" id="bmsg"></div>
+ <div class="row2"><button class="btn-o" onclick="b44Skip()">Not now</button><button class="btn-p" style="margin:0" onclick="b44Submit()">Sign in</button></div>
+ <p style="margin-top:14px">New here? <a href="${B44_SITE}/register" target="_blank" rel="noopener">Create an account</a> · <a href="${B44_SITE}/forgot-password" target="_blank" rel="noopener">Forgot your password?</a><br>Signed up with Google? Use “Forgot your password?” once to set a password.</p>`);
+ setTimeout(()=>$("#be")&&$("#be").focus(),100)}
+async function b44Submit(){const e=($("#be")?.value||"").trim(),pw=$("#bp")?.value||"",msg=t=>{const m=$("#bmsg");if(m)m.textContent=t};
+ if(!e||!pw)return msg("Enter your email and password.");msg("Signing in…");
+ try{await b44Login(e,pw);closeDlg();LS.set("nx_model_pick",false);S.model="";await loadModels();toast("Signed in ✓");render()}catch(x){msg(x.message)}}
+function b44Skip(){LS.set("nx_b44_skip",true);closeDlg()}
+function toggleWeb(){S.webOn=S.webOn===false;LS.set("nx_web",S.webOn);render()}
 const GKEY=()=>LS.get("nx_gemini_key","");
 const GBASE=()=>localStorage.getItem("nx_gemini_base")||"https://generativelanguage.googleapis.com";
 const gFetch=(path,o={})=>fetch(GBASE()+path,{...o,headers:{"Content-Type":"application/json","x-goog-api-key":GKEY(),...(o.headers||{})}});
@@ -454,17 +509,19 @@ async function gemModels(){const r=await gFetch("/v1beta/models?pageSize=200");i
  const raw=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/^models\/gemini/.test(m.name));
  S.gemImage=raw.filter(m=>/image/i.test(m.name)&&!/live|audio|tts/i.test(m.name)).map(m=>({id:m.name,label:m.displayName||m.name}));
  return raw.filter(m=>!bad.test(m.name)).map(m=>({id:m.name,label:(m.displayName||m.name.replace("models/",""))})).sort((a,b)=>rank(a.id)-rank(b.id)||b.id.localeCompare(a.id))}
-function parseModel(id){id=id||"";return id.startsWith("site:")?{p:"site",name:id.slice(5)}:id.startsWith("cloud:")?{p:"cloud",name:id.slice(6)}:id.startsWith("gemini:")?{p:"gemini",name:id.slice(7)}:{p:"local",name:id.replace(/^local:/,"")}}
-const modelLabel=id=>parseModel(id).p==="site"?"Base44 site":parseModel(id).p==="cloud"?"NexAi Cloud":parseModel(id).name.replace("models/","");
+function parseModel(id){id=id||"";return id.startsWith("b44:")?{p:"b44",name:id.slice(4)}:id.startsWith("site:")?{p:"site",name:id.slice(5)}:id.startsWith("cloud:")?{p:"cloud",name:id.slice(6)}:id.startsWith("gemini:")?{p:"gemini",name:id.slice(7)}:{p:"local",name:id.replace(/^local:/,"")}}
+const modelLabel=id=>parseModel(id).p==="b44"?"NexAi account":parseModel(id).p==="site"?"Base44 site":parseModel(id).p==="cloud"?"NexAi Cloud":parseModel(id).name.replace("models/","");
 async function loadModels(){
  S.groups=[];
+ if(B44())S.groups.push({label:"Your NexAi account (website)",items:[{id:"b44:site",label:"NexAi (your account)"}]});
  if(ENV.server){try{const j=await(await fetch("/api/tags")).json();const n=(j.models||[]).map(m=>m.name);if(n.length)S.groups.push({label:"On this computer (private)",items:n.map(x=>({id:"local:"+x,label:x}))})}catch{}}
  if(SKEY())S.groups.push({label:"Your Base44 site",items:[{id:"site:nexus",label:"Base44 site"}]});
  if(CLOUD())S.groups.push({label:"NexAi Cloud (free, no setup)",items:[{id:"cloud:nexus",label:"NexAi (cloud)"}]});
  if(GKEY()){try{if(!S.gemini)S.gemini=await gemModels();S.geminiErr=null}catch(e){S.geminiErr=e.message}
   if(S.gemini?.length)S.groups.push({label:"Google Gemini (cloud, free key)",items:S.gemini.map(m=>({id:"gemini:"+m.id,label:m.label}))})}
  const all=S.groups.flatMap(g=>g.items.map(i=>i.id));
- if(!all.includes(S.model)){const loc=all.find(i=>i.includes("qwen2.5:1.5b"))||all.find(i=>i.startsWith("local:"));S.model=loc||all[0]||"";LS.set("nx_model",S.model)}
+ if(B44()&&!LS.get("nx_model_pick",false)&&S.model!=="b44:site"){S.model="b44:site";LS.set("nx_model",S.model)}
+ else if(!all.includes(S.model)){const loc=all.find(i=>i.includes("qwen2.5:1.5b"))||all.find(i=>i.startsWith("local:"));S.model=loc||all[0]||"";LS.set("nx_model",S.model)}
  const sel=$("#model");if(sel)sel.innerHTML=S.groups.map(g=>`<optgroup label="${esc(g.label)}">${g.items.map(i=>`<option value="${esc(i.id)}" ${i.id===S.model?"selected":""}>${esc(i.label)}</option>`).join("")}</optgroup>`).join("")||"<option>no model yet</option>"}
 async function readNdjson(r,onLine){const rd=r.body.getReader(),dec=new TextDecoder();let buf="";for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split("\n");buf=ls.pop();for(const l of ls)if(l.trim())onLine(JSON.parse(l))}}
 async function ollamaStream(model,history,system,signal,onText){
@@ -542,7 +599,7 @@ async function saveGeminiKey(inputId){const el=document.getElementById(inputId),
  try{S.gemini=await gemModels();if(!S.gemini.length)throw new Error("That key works, but it can't use any Gemini chat models.");closeDlg();await loadModels();toast("Gemini connected ✓");render()}
  catch(e){LS.set("nx_gemini_key",old);S.gemini=null;msg(e.message)}}
 async function removeGeminiKey(){if(!await uiConfirm("Remove your Gemini key from this device?","Remove"))return;LS.set("nx_gemini_key","");S.gemini=null;await loadModels();render()}
-function needSetup(){welcomeDialog()}
+function needSetup(){if(!B44()){b44LoginDialog();return}welcomeDialog()}
 function welcomeDialog(){
  dlg(`<h3>Let's get NexAi thinking</h3><p>NexAi needs an AI model. Pick one:</p>
  <div class="opt2"><b>Google Gemini — free</b><p>Fast cloud AI. Needs a free key from Google (about a minute). Your messages are sent to Google, and the free tier may use them to improve Google's products.</p>
@@ -624,6 +681,7 @@ async function runChat(c,opts={}){
   if(A.image&&p==="gemini"&&S.gemImage&&S.gemImage.length){   /* real pictures from a Gemini image model */
    try{await geminiImage(S.gemImage[0].id,c.messages.slice(0,-1),A.system,S.abort.signal,ai);done=true;paintLast(ai.content)}
    catch(e){if(!e.noImage)throw e;ai.content="";ai.images=null;toast("This key can't make photo-style pictures, so NexAi is drawing it as vector art instead.")}}
+  if(p==="b44"){const out=await b44Chat(A,c.messages.slice(0,-1),opts,S.abort.signal);ai.imageUrl=out.image;onT(out.reply);done=true;b44Sync(c,A,c.messages[c.messages.length-2],ai,out.web)}
   if(!done)await(p==="site"?siteStream:p==="cloud"?cloudStream:p==="gemini"?geminiStream:ollamaStream)(name,c.messages.slice(0,-1),system,S.abort.signal,onT,x)}
  catch(e){if(e.name!=="AbortError"){ai.content+=(ai.content?"\n\n":"")+"⚠ "+(e.message||e);paintLast(ai.content)}}
  S.busy=false;save();updateSend();render();
@@ -650,7 +708,7 @@ function shell(inner){const q=(S.q||"").toLowerCase(),list=S.chats.filter(c=>!q|
  <div id="main">${inner}</div>`}
 function msgHtml(m,i,last){const u=m.role==="user";
  const imgs=(m.images||[]).map(im=>`<img class="att" alt="attached image" src="data:${im.mime};base64,${im.data}"/>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} image${m.imgCount>1?"s":""} attached</div>`:"");
- const aimgs=(m.images||[]).map(im=>`<img class="mimg" alt="picture from NexAi" src="data:${im.mime};base64,${im.data}"/><a class="imgsave" download="nexai-image.${(im.mime.split("/")[1]||"png").replace("jpeg","jpg")}" href="data:${im.mime};base64,${im.data}">⬇ Save picture</a>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} picture${m.imgCount>1?"s":""}</div>`:"");
+ const aimgs=(m.imageUrl&&/^https:\/\//.test(m.imageUrl)?`<img class="mimg" alt="picture from NexAi" src="${esc(m.imageUrl)}"/><a class="imgsave" target="_blank" rel="noopener" href="${esc(m.imageUrl)}">⬇ Open picture</a>`:"")+(m.images||[]).map(im=>`<img class="mimg" alt="picture from NexAi" src="data:${im.mime};base64,${im.data}"/><a class="imgsave" download="nexai-image.${(im.mime.split("/")[1]||"png").replace("jpeg","jpg")}" href="data:${im.mime};base64,${im.data}">⬇ Save picture</a>`).join("")+(m.imgCount&&!m.images?`<div class="mdl">🖼 ${m.imgCount} picture${m.imgCount>1?"s":""}</div>`:"");
  if(u)return `<div class="msg user"><div class="mc">${imgs}${m.content?`<div class="body">${esc(m.content).replace(/\n/g,"<br>")}</div>`:""}</div></div>`;
  const A=curA(),av=A.id==="nexus"?`<div class="av"><i></i></div>`:`<div class="av tinted" style="--ac:${A.color}">${esc(A.icon)}</div>`;
  return `<div class="msg ai">${av}<div class="mc">${aimgs}<div class="body">${md(m.content)}</div>
@@ -659,8 +717,8 @@ function homeView(){const c=curChat(),A=curA();
  const body=c?`<div class="col">${c.messages.map((m,i)=>msgHtml(m,i,i===c.messages.length-1)).join("")}</div>`
  :(A.id!=="nexus"?`<div class="col hero"><div class="aorb" style="--ac:${A.color}">${esc(A.icon)}</div><h2>${esc(A.name)}</h2><p>${esc(A.intro)}</p>${A.image&&!(S.gemImage&&S.gemImage.length)?`<p class="note" style="margin:-10px auto 18px">Drawing as vector art. With your own Gemini key that supports image models, Neura Lens makes photo-style pictures.</p>`:""}<div class="cards">${A.prompts.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div>${A.note?`<p class="note">${esc(A.note)}</p>`:""}</div>`
  :`<div class="col hero"><div class="orb"><i><b></b></i></div><h2>What can I help with?</h2><p>${greeting().replace(".","")} — I'm NexAi. Ask me anything, attach a photo, or tap the waveform to talk.</p><div class="cards">${PROMPTS.map(p=>`<button onclick="send(this.dataset.q)" data-q="${esc(p[1])}"><small>${p[0]}</small>${esc(p[1])}</button>`).join("")}</div></div>`);
- return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">${esc(A.name.toUpperCase())}</span><span class="pill" id="micpill" style="display:none"></span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
- <div id="scroll">${body}</div><footer class="in"><div class="pend" id="pend"></div><div class="box"><button class="send" title="Attach an image" onclick="$('#file').click()">📎</button><input type="file" id="file" accept="image/*" multiple hidden onchange="onFile(this)"/><textarea id="ta" rows="1" placeholder="${esc(A.ph)}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="vmbtn" title="Voice mode" onclick="startVoiceMode()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">${esc(A.foot)}</div></footer>`}
+ return `<header class="top"><button class="ib" onclick="$('#side').classList.toggle('closed')">☰</button><span class="brand">${esc(A.name.toUpperCase())}</span><span class="pill" id="micpill" style="display:none"></span><span class="sp"></span><select class="model" id="model" onchange="S.model=this.value;LS.set('nx_model',S.model);LS.set('nx_model_pick',true)"></select>${c?`<button class="ib" title="Export chat" onclick="exportChat()">⬇</button>`:""}<button class="ib" title="Settings" onclick="go('settings')">⚙</button><button class="ib" title="New chat" onclick="newChat()">＋</button></header>
+ <div id="scroll">${body}</div><footer class="in"><div class="pend" id="pend"></div><div class="box"><button class="send" title="Attach an image" onclick="$('#file').click()">📎</button><input type="file" id="file" accept="image/*" multiple hidden onchange="onFile(this)"/>${(B44()&&["nexus","toy"].includes(A.id))?`<button class="send ${S.webOn!==false?"go":""}" id="webb" title="Search the web (${S.webOn!==false?"on":"off"})" onclick="toggleWeb()">🌐</button>`:""}<textarea id="ta" rows="1" placeholder="${esc(A.ph)}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea><button class="send" id="micb" title="Dictate" onclick="dictate(false)">🎤</button><button class="send" id="vmbtn" title="Voice mode" onclick="startVoiceMode()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button><button class="send" id="sendb" onclick="send()">↑</button></div><div class="hint">${esc(A.foot)}</div></footer>`}
 async function agentLoad(){const box=$("#agentbox");if(!box)return;
  try{const[m,r]=await Promise.all([cloudFetch("/v1/agent/memory").then(x=>x.json()),cloudFetch("/v1/agent/reminders").then(x=>x.json())]);
   const mem=m.memory||[],rem=r.reminders||[];
@@ -678,6 +736,11 @@ async function remindersTick(){if(!CLOUD()||!S.user||!LS.get("nx_cloud_token",""
 async function cloudStatus(){try{const r=await cloudFetch("/v1/status");if(!r.ok)return;const j=await r.json(),e=$("#cloudstat");if(e)e.textContent=`Today: ${j.used} of ${j.limit} messages used.`}catch{}}
 function modelsSection(){const k=GKEY(),loc=S.groups.some(g=>g.label.startsWith("On this"));
  return `<div class="sec"><h3>AI models</h3><div class="d">Choose what powers NexAi. Switch any time from the menu at the top of the chat.</div>
+ <b>Your NexAi account</b>
+ <div class="d" style="margin:4px 0 8px">${B44()?`Signed in as ${esc((B44_USER()||{}).email||"your account")}. The five assistants, web search and your saved conversations all use your account on the website.`:"Sign in with the same account you use on the website to use its five assistants, web search and saved conversations."}</div>
+ <div class="row" style="margin-bottom:8px">${B44()?`<button class="opt" onclick="b44Logout();LS.set('nx_model_pick',false);S.model='';loadModels().then(render)">Sign out</button><button class="opt ${S.settings.siteVoice?"on":""}" onclick="set('siteVoice',!S.settings.siteVoice)">Natural voice: ${S.settings.siteVoice?"on":"off"}</button>`:`<button class="opt" onclick="b44LoginDialog()">Sign in</button>`}</div>
+ ${B44()?`<div class="d">The natural voice is your website's AI voice and uses your AI credits, so it is off until you turn it on.</div>`:""}
+ <div style="height:14px"></div>
  ${CLOUD()?`<b>NexAi Cloud (free, no setup)</b><div class="d" style="margin:4px 0 14px">Works with no key. Your messages pass through the NexAi Cloud service to Google Gemini. NexAi doesn't store them, but Google's free tier may use them to improve its products. Each device gets a daily message limit. <span id="cloudstat"></span></div><div id="agentbox" style="margin:0 0 16px"></div>`:""}
  <b>${CLOUD()?"Your own Gemini key (unlimited)":"Google Gemini (free key)"}</b>
  <div class="d" style="margin:4px 0 8px">${k?`Key saved (••••${esc(k.slice(-4))}). ${S.gemini?.length?S.gemini.length+" models available.":S.geminiErr?esc(S.geminiErr):""}`:"Not connected."} Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--primary)">aistudio.google.com/apikey</a>. Your messages are sent to Google, and the free tier may use them to improve Google's products. The key is stored only on this device.</div>
@@ -754,7 +817,7 @@ function render(){
   if(innerWidth<=720)$("#side")?.classList.add("closed");
   if(r==="tutorial"&&ENV.server){loadPhoneInfo();fetch("/nexus-key").then(x=>x.json()).then(k=>{const e=$("#nxkey");if(e)e.textContent=k.key})}
   if(r==="settings"&&CLOUD()){cloudStatus();agentLoad()}
-  if(r==="home"){micPill();renderPending();loadModels().then(()=>{if(!S.model&&!window._welcomed){window._welcomed=1;welcomeDialog()}});updateSend();const qs=new URLSearchParams(location.search+"&"+(location.hash.split("?")[1]||"")),q=qs.get("ask");
+  if(r==="home"){micPill();renderPending();loadModels().then(()=>{if(!B44()&&!LS.get("nx_b44_skip",false)&&!window._b44Prompted){window._b44Prompted=1;b44LoginDialog()}else if(!S.model&&!window._welcomed&&!document.querySelector(".dlg")){window._welcomed=1;welcomeDialog()}});updateSend();const qs=new URLSearchParams(location.search+"&"+(location.hash.split("?")[1]||"")),q=qs.get("ask");
    if(qs.get("voice")&&!window._voiced){window._voiced=1;S.settings.speak=true;LS.set("nx_settings",S.settings);if(!q)setTimeout(()=>startVoiceMode(),600)}
    if(q&&!window._asked){window._asked=1;send(q)}
    if(S.settings.wake)wakeStart()}else{wakeStop()}
