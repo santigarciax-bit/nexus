@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
+import org.json.JSONObject;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
@@ -41,6 +42,8 @@ public class MainActivity extends Activity {
     private static final int REQ_MIC = 7, REQ_FILE = 8;
     private static final String PREFS = "nexus", KEY_URL = "url";
     private static final String APP_URL = "file:///android_asset/app/index.html";
+    private static final String SIGNIN_URL = "https://santigarciax-bit.github.io/nexus/app/signin.html";
+    private String pendingToken = null;
 
     private SharedPreferences prefs;
     private WebView web;
@@ -54,6 +57,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void connectComputer() {
             runOnUiThread(new Runnable() { @Override public void run() { showSetup(null, null); } });
+        }
+
+        /** Google / Apple sign-in happens in the browser; the browser hands the result back through nexus://signin. */
+        @JavascriptInterface
+        public void signIn(String provider) {
+            final String p = provider == null ? "google" : provider.replaceAll("[^a-z]", "");
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SIGNIN_URL + "?provider=" + p + "&return=nexus"))); } catch (Exception ignored) {}
+            } });
         }
     }
 
@@ -80,6 +92,11 @@ public class MainActivity extends Activity {
             showSetup(d.getQueryParameter("url"), null);
             return;
         }
+        if (d != null && "nexus".equals(d.getScheme()) && "signin".equals(d.getHost())) {
+            pendingToken = d.getQueryParameter("token");
+            if (web == null || !standalone) { prefs.edit().remove(KEY_URL).apply(); showStandalone(); } else deliverToken();
+            return;
+        }
         String url = prefs.getString(KEY_URL, "");
         if (url.isEmpty()) showStandalone(); else showRemote(url);
     }
@@ -104,6 +121,13 @@ public class MainActivity extends Activity {
         web.loadUrl(url);
     }
 
+    private void deliverToken() {
+        if (pendingToken == null || web == null) return;
+        String t = pendingToken;
+        pendingToken = null;
+        web.evaluateJavascript("if(window.b44TokenSignIn)b44TokenSignIn(" + JSONObject.quote(t) + ")", null);
+    }
+
     private void buildWeb() {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#080b11"));
@@ -116,6 +140,9 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) { deliverToken(); }
+
             @Override
             public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError error) {
                 // NexAi on your computer makes its own certificate. Accept it only for the computer the user entered.

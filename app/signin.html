@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NexAi sign-in</title>
+<style>
+body{margin:0;height:100vh;display:grid;place-items:center;background:#080b11;color:#eaf0f3;font:16px system-ui,sans-serif;text-align:center}
+.card{max-width:340px;padding:24px}
+h1{font-size:20px;margin:0 0 10px}
+p{color:#8a96a6;line-height:1.5}
+a.btn{display:none;margin-top:16px;background:#2ee6c8;color:#07090f;font-weight:700;padding:12px 22px;border-radius:12px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>NexAi</h1>
+  <p id="m">Signing you in…</p>
+  <a id="open" class="btn">Open NexAi</a>
+</div>
+<script>
+/* Social sign-in (Google, Apple) goes through the NexAi website. This page starts it, and when the website
+   sends you back with a sign-in token it saves it here (web) or hands it to the NexAi app (phones). */
+const APP = "6aea2406a1a63b629cc62188", SITE = "https://project-nexus-ai.base44.app";
+const API = () => localStorage.getItem("nx_b44_base") || SITE + "/api/apps/" + APP;
+const q = new URLSearchParams(location.search), here = location.origin + location.pathname;
+const say = t => { document.getElementById("m").textContent = t; };
+(async () => {
+  const token = q.get("access_token");
+  if (!token) {                                   // 1. start: remember where to go afterwards, then go to the website's login
+    const provider = q.get("provider") || "google";
+    if (!["google", "apple", "microsoft", "facebook"].includes(provider)) return say("Unknown sign-in method.");
+    sessionStorage.setItem("nx_signin_return", q.get("return") === "nexus" ? "nexus" : "web");
+    const seg = provider === "google" ? "" : "/" + provider;
+    location.replace(SITE + "/api/apps/auth" + seg + "/login?app_id=" + APP + "&from_url=" + encodeURIComponent(here));
+    return;
+  }
+  history.replaceState(null, "", here);           // 2. back with a token: take it out of the address bar
+  if (sessionStorage.getItem("nx_signin_return") === "nexus") {
+    const link = "nexus://signin?token=" + encodeURIComponent(token), a = document.getElementById("open");
+    a.href = link; a.style.display = "inline-block"; say("Signed in. Opening NexAi…"); location.href = link; return;
+  }
+  try {
+    let user = {};
+    try { const r = await fetch(API() + "/entities/User/me", { headers: { Authorization: "Bearer " + token } }); if (r.ok) user = await r.json(); } catch (e) {}
+    localStorage.setItem("nx_b44_token", JSON.stringify(token));
+    localStorage.setItem("nx_b44_user", JSON.stringify({ email: user.email || "", name: user.full_name || user.name || "" }));
+    localStorage.setItem("nx_model_pick", "false"); localStorage.setItem("nx_model", JSON.stringify(""));
+    say("Signed in. Opening NexAi…"); location.replace("index.html");
+  } catch (e) { say("Signed in, but this browser blocked saving it. Allow site data and try again."); }
+})();
+</script>
+</body>
+</html>

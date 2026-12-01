@@ -25,5 +25,11 @@ read CX CY < <(python3 android/test/ui.py "$OUT/ui2.xml" connect)
 adb shell input tap "$CX" "$CY"
 sleep 12
 adb exec-out screencap -p > "$OUT/3-connected-to-computer.png"
+# ---- 4. Google / Apple sign-in hand-back: the browser page opens nexus://signin?token=...
+adb logcat -c
+adb shell "am start -a android.intent.action.VIEW -d 'nexus://signin?token=TESTTOKEN123' $PKG/.MainActivity"
+sleep 12
+adb logcat -d -s NexusWeb:I > "$OUT/signin-console.txt"
+adb exec-out screencap -p > "$OUT/4-after-signin-handoff.png"
 adb logcat -d -t 600 > "$OUT/logcat.txt" || true
 echo done

@@ -19,8 +19,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     /// nexus://connect?url=... only pre-fills the "connect to my computer" screen.
     private func open(_ url: URL) {
-        guard url.scheme == "nexus", url.host == "connect",
-              let link = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value else { return }
-        root.prefill(link)
+        guard url.scheme == "nexus" else { return }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        if url.host == "connect", let link = items.first(where: { $0.name == "url" })?.value {
+            root.prefill(link)
+        } else if url.host == "signin", let token = items.first(where: { $0.name == "token" })?.value {
+            root.signedIn(token)
+        }
     }
 }

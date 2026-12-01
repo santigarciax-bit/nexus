@@ -17,7 +17,7 @@ elif sys.platform == "win32":
     args += ["--onefile", "--windowed"]         # one NexAi.exe, no console
 else:
     args += ["--onefile"]                       # one Linux executable
-for f in ("index.html", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"):
+for f in ("index.html", "signin.html", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"):
     args += ["--add-data", os.path.join(APP, f) + sep + "."]
 args += ["--add-data", os.path.join(APP, "models") + sep + "models"]
 for pkg in ("faster_whisper", "piper", "ctranslate2", "onnxruntime", "av", "tokenizers", "cryptography"):

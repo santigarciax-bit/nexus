@@ -13,6 +13,7 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var setupView: UIView?
     private var trustedHost = ""
     private var standalone = true
+    private var pendingToken: String?
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -29,13 +30,34 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     /// nexus://connect?url=... (from a QR code or link) only pre-fills the setup screen; the user still taps Connect.
     func prefill(_ url: String) { showSetup(prefill: url, error: nil) }
 
+    /// The browser finished Google / Apple sign-in and opened nexus://signin?token=...
+    func signedIn(_ token: String) {
+        pendingToken = token
+        if web == nil || !standalone {
+            UserDefaults.standard.removeObject(forKey: savedKey)
+            showStandalone()
+        } else {
+            deliverToken()
+        }
+    }
+
+    private func deliverToken() {
+        guard let token = pendingToken, let w = web else { return }
+        pendingToken = nil
+        let data = (try? JSONSerialization.data(withJSONObject: [token], options: [])) ?? Data("[\"\"]".utf8)
+        let arr = String(data: data, encoding: .utf8) ?? "[\"\"]"
+        w.evaluateJavaScript("if(window.b44TokenSignIn)b44TokenSignIn(" + arr + "[0])", completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { deliverToken() }
+
     // MARK: the bundled app
     private func showStandalone() {
         standalone = true
         trustedHost = ""
         let w = makeWeb()
         // Lets the app's Settings page switch to "my computer".
-        let js = "window.NexusApp={connectComputer:function(){window.webkit.messageHandlers.nexusApp.postMessage('connect')}};"
+        let js = "window.NexusApp={connectComputer:function(){window.webkit.messageHandlers.nexusApp.postMessage('connect')},signIn:function(p){window.webkit.messageHandlers.nexusApp.postMessage('signin:'+p)}};"
         w.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         w.configuration.userContentController.add(self, name: "nexusApp")
         if let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
@@ -44,7 +66,15 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "nexusApp" { showSetup(prefill: nil, error: nil) }
+        guard message.name == "nexusApp", let body = message.body as? String else { return }
+        if body.hasPrefix("signin:") {
+            let provider = String(body.dropFirst(7)).filter { $0.isLetter }
+            if let url = URL(string: "https://santigarciax-bit.github.io/nexus/app/signin.html?provider=" + provider + "&return=nexus") {
+                UIApplication.shared.open(url)
+            }
+        } else {
+            showSetup(prefill: nil, error: nil)
+        }
     }
 
     // MARK: the user's own computer
