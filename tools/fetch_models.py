@@ -17,6 +17,12 @@ for v in VOICES:
             urllib.request.urlretrieve(BASE + v + ext, dst)
 
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
-from faster_whisper import WhisperModel  # downloads base.en into the folder
-WhisperModel("base.en", device="cpu", compute_type="int8", download_root=os.path.join(OUT, "whisper"))
+import shutil
+from huggingface_hub import snapshot_download
+# A plain folder of files (no Hugging Face cache with symbolic links, which Windows tools can't unpack)
+FLAT = os.path.join(OUT, "whisper-base.en")
+shutil.rmtree(os.path.join(OUT, "whisper"), ignore_errors=True)
+snapshot_download("Systran/faster-whisper-base.en", local_dir=FLAT)
+shutil.rmtree(os.path.join(FLAT, ".cache"), ignore_errors=True)
+print("whisper files:", sorted(os.listdir(FLAT)))
 print("models ready:", sorted(os.listdir(OUT)))

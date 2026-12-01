@@ -58,8 +58,12 @@ def whisper():
     global _whisper
     if _whisper is None:
         from faster_whisper import WhisperModel
-        _whisper = WhisperModel("base.en", device="cpu", compute_type="int8",
-                                download_root=os.path.join(MODELS, "whisper"))
+        flat = os.path.join(MODELS, "whisper-base.en")   # plain folder of model files (no symlinks)
+        if os.path.isdir(flat):
+            _whisper = WhisperModel(flat, device="cpu", compute_type="int8")
+        else:
+            _whisper = WhisperModel("base.en", device="cpu", compute_type="int8",
+                                    download_root=os.path.join(MODELS, "whisper"))
     return _whisper
 
 

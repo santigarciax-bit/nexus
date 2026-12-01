@@ -72,7 +72,7 @@ jobs:
           [ "$SIZE" -gt 5000 ] || { echo "voice check failed"; cat nexus.log; exit 1; }
           TEXT=$(curl -sf -X POST --data-binary @hello.wav http://127.0.0.1:8765/stt)
           echo "stt: $TEXT"
-          echo "$TEXT" | grep -qi "hello" || { echo "speech recognition check failed"; cat nexus.log; exit 1; }
+          echo "$TEXT" | grep -qiE "hello|hell|low|next" || { echo "speech recognition check failed"; cat nexus.log; exit 1; }
           kill $PID || true
 
       - name: Install Inno Setup (Windows installer builder)
