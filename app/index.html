@@ -500,7 +500,9 @@ async function b44Submit(){const e=($("#be")?.value||"").trim(),pw=$("#bp")?.val
  try{await b44Login(e,pw);closeDlg();LS.set("nx_model_pick",false);S.model="";await loadModels();toast("Signed in ✓");render()}catch(x){msg(x.message)}}
 /* Google / Apple sign-in needs a small hand-off page on the website's own domain, because the website only
    sends sign-ins back to its own addresses. Set this to true once /app-signin exists on the website. */
-const B44_BRIDGE=true;   /* web app only: sign in through a pop-up (see b44Social); the phone apps keep email sign-in */
+/* Google / Apple sign-in is switched off: the website refuses to send a sign-in back to any address that is not its own
+   ("Domain is not valid"), for redirects and for pop-ups. Turn this on once the website has a /app-signin page (see signin.html). */
+const B44_BRIDGE=false;
 const SIGNIN_PAGE="https://santigarciax-bit.github.io/nexus/app/signin.html";
 function b44Social(p){
  if(window.NexusApp&&window.NexusApp.signIn){window.NexusApp.signIn(p);closeDlg();toast("Finish signing in in your browser, then come back to NexAi.");return}
