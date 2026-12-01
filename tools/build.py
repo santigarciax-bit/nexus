@@ -11,13 +11,16 @@ sep = os.pathsep
 
 args = ["--noconfirm", "--name", "NexAi", "--distpath", os.path.join(ROOT, "dist"),
         "--workpath", os.path.join(ROOT, "build"), "--specpath", os.path.join(ROOT, "build")]
+icon = {"win32": "icon.ico", "darwin": "icon.icns"}.get(sys.platform)   # the program and installer show the NexAi logo
+if icon:
+    args += ["--icon", os.path.join(ROOT, "assets", icon)]
 if sys.platform == "darwin":
     args += ["--onedir", "--windowed"]          # a proper NexAi.app
 elif sys.platform == "win32":
     args += ["--onefile", "--windowed"]         # one NexAi.exe, no console
 else:
     args += ["--onefile"]                       # one Linux executable
-for f in ("index.html", "signin.html", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"):
+for f in ("index.html", "signin.html", "logo.png", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"):
     args += ["--add-data", os.path.join(APP, f) + sep + "."]
 args += ["--add-data", os.path.join(APP, "models") + sep + "models"]
 for pkg in ("faster_whisper", "piper", "ctranslate2", "onnxruntime", "av", "tokenizers", "cryptography"):

@@ -501,6 +501,10 @@ def window(url):
         threading.Event().wait()
         return
     root.title("NexAi")
+    try:
+        root.iconphoto(True, tk.PhotoImage(file=os.path.join(ROOT, "logo.png")))
+    except Exception:
+        pass
     root.geometry("340x210")
     root.configure(bg="#080b11")
     root.resizable(False, False)

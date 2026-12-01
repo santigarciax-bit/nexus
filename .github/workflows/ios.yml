@@ -31,7 +31,7 @@ jobs:
       - name: Generate the Xcode project
         run: |
           mkdir -p ios/Web
-          cp app/index.html app/manifest.webmanifest app/icon-192.png ios/Web/
+          cp app/index.html app/manifest.webmanifest app/icon-192.png app/logo.png ios/Web/
           cd ios && xcodegen generate
 
       - name: Build for iPhone and iPad (unsigned)

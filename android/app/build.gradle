@@ -46,7 +46,7 @@ android {
 
 // The app's screens come from the shared web app in ../../app, copied in at build time.
 tasks.register('copyWebApp', Copy) {
-    from("${rootDir}/../app") { include 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png' }
+    from("${rootDir}/../app") { include 'index.html', 'logo.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png' }
     into "${projectDir}/src/main/assets/app"
 }
 tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'copyWebApp' }

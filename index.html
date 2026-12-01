@@ -60,7 +60,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
 </head>
 <body>
 <div class="wrap">
- <nav><div class="brand"><i></i>NEXAI</div><div><a class="l" href="#get">Get NexAi</a><a class="l" href="#start">Start</a><a class="l" href="#private">Private mode</a><a class="l" href="#faq">FAQ</a></div></nav>
+ <nav><div class="brand"><img src="app/logo.png" alt="" width="26" height="26" style="border-radius:50%">NEXAI</div><div><a class="l" href="#get">Get NexAi</a><a class="l" href="#start">Start</a><a class="l" href="#private">Private mode</a><a class="l" href="#faq">FAQ</a></div></nav>
 
  <div class="hero">
   <div class="orb"><b></b></div>
@@ -93,11 +93,11 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
    <a href="app/"><b>🌐 Web app</b><span>Open in any browser. Install it from the browser menu.</span></a>
    <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-android.apk"><b>🤖 Android</b><span>Download the APK (Android 7+)</span></a>
    <a href="#iphone"><b>📱 iPhone &amp; iPad</b><span>iOS / iPadOS 15+, via AltStore or Sideloadly</span></a>
-   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi.exe"><b>🪟 Windows</b><span>Windows 10 / 11</span></a>
-   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-macos-arm64.zip"><b>🍎 macOS (Apple Silicon)</b><span>M1 and later</span></a>
-   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-macos-x86_64.zip"><b>🍎 macOS (Intel)</b><span>Older Macs</span></a>
-   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-linux-x86_64.tar.gz"><b>🐧 Linux</b><span>64-bit x86</span></a>
-   <a href="#pi"><b>🥧 Raspberry Pi</b><span>Pi 3, 4, 5 · 64-bit OS</span></a>
+   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-Setup.exe"><b>🪟 Windows installer</b><span>Setup.exe · Windows 10 / 11 · <u>portable .exe</u> also available below</span></a>
+   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-macos-arm64.dmg"><b>🍎 macOS (Apple Silicon)</b><span>Disk image (.dmg) · M1 and later</span></a>
+   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-macos-x86_64.dmg"><b>🍎 macOS (Intel)</b><span>Disk image (.dmg) · older Macs</span></a>
+   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-linux-amd64.deb"><b>🐧 Linux (Debian / Ubuntu)</b><span>.deb package · 64-bit x86</span></a>
+   <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-linux-arm64.deb"><b>🥧 Raspberry Pi</b><span>.deb package · Pi 3, 4, 5 · 64-bit OS</span></a>
   </div>
  </section>
 
@@ -135,7 +135,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <h2>Private mode: AI on your own computer</h2>
   <p class="lead">The desktop apps (Windows, macOS, Linux, Raspberry Pi) can also run AI models locally with <a href="https://ollama.com" rel="noopener">Ollama</a>. Nothing leaves your computer, even offline.</p>
   <ol class="steps">
-   <li><div><b>Install the desktop app</b><span><b style="display:inline">Windows:</b> double-click <code>NexAi.exe</code>. <b style="display:inline">macOS:</b> unzip, then right-click <code>NexAi</code> → Open (the first time only). <b style="display:inline">Linux:</b> <code>tar -xzf NexAi-linux-x86_64.tar.gz &amp;&amp; ./NexAi</code>.</span></div></li>
+   <li><div><b>Install the desktop app</b><span><b style="display:inline">Windows:</b> run <code>NexAi-Setup.exe</code> and follow the wizard (no administrator needed), or use the portable <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi.exe">NexAi.exe</a> with no install. <b style="display:inline">macOS:</b> open the <code>.dmg</code>, drag NexAi onto Applications, then right-click it → Open the first time. <b style="display:inline">Debian, Ubuntu, Raspberry Pi OS:</b> <code>sudo apt install ./NexAi-linux-amd64.deb</code> (or the arm64 file on a Pi). Other Linux: the <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-linux-x86_64.tar.gz">.tar.gz</a>.</span></div></li>
    <li><div><b>Install Ollama and a model</b><span>From ollama.com, then <code>ollama pull qwen2.5:1.5b</code>. NexAi finds it automatically, adds natural offline voices, and an offline “NexAi” wake word.</span></div></li>
    <li><div><b>Use your phone as a screen for it (optional)</b><span>In the desktop app: Tutorial → Turn on phone access. In the Android or iPhone app: Settings → Connect to my computer, and paste the private link.</span></div></li>
   </ol>
@@ -145,7 +145,7 @@ footer{border-top:1px solid var(--border);padding:30px 0 50px;text-align:center;
   <h2>Raspberry Pi</h2>
   <p class="lead">NexAi runs on a Raspberry Pi 5, 4, 400, 500, 3 and Zero 2 W running the <b>64-bit</b> Raspberry Pi OS. Older boards that only run 32-bit systems aren’t supported.</p>
   <ol class="steps">
-   <li><div><b>Install NexAi</b><span><code>curl -fsSL https://raw.githubusercontent.com/santigarciax-bit/nexus/main/tools/install-linux.sh | bash</code> — or download <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-linux-arm64.tar.gz">NexAi-linux-arm64.tar.gz</a>.</span></div></li>
+   <li><div><b>Install NexAi</b><span>Download <a href="https://github.com/santigarciax-bit/nexus/releases/latest/download/NexAi-linux-arm64.deb">NexAi-linux-arm64.deb</a> and run <code>sudo apt install ./NexAi-linux-arm64.deb</code>. Or use the one-line installer: <code>curl -fsSL https://raw.githubusercontent.com/santigarciax-bit/nexus/main/tools/install-linux.sh | bash</code>.</span></div></li>
    <li><div><b>Install Ollama and a small model</b><span><code>curl -fsSL https://ollama.com/install.sh | sh</code>, then <code>ollama pull qwen2.5:1.5b</code>.</span></div></li>
    <li><div><b>Run it, or keep it running for your phone</b><span>Start with <code>nexai</code>, or install with <code>… | bash -s -- --service</code> to run in the background with phone access on.</span></div></li>
   </ol>
@@ -169,9 +169,9 @@ const ua=navigator.userAgent,m=document.getElementById('dlmain'),R='https://gith
 const ipad=(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(/Android/.test(ua)){m.href=R+'NexAi-android.apk';m.textContent='⬇ Get the Android app'}
 else if(/iPhone|iPad/.test(ua)||ipad){m.href='#iphone';m.textContent='📱 Get it on iPhone / iPad'}
-else if(/Mac/.test(ua)){m.href=R+'NexAi-macos-arm64.zip';m.textContent='⬇ Get NexAi for macOS'}
-else if(/Win/.test(ua)){m.href=R+'NexAi.exe';m.textContent='⬇ Get NexAi for Windows'}
-else if(/Linux/.test(ua)){m.href=R+'NexAi-linux-x86_64.tar.gz';m.textContent='⬇ Get NexAi for Linux'}
+else if(/Mac/.test(ua)){m.href=R+'NexAi-macos-arm64.dmg';m.textContent='⬇ Get NexAi for macOS'}
+else if(/Win/.test(ua)){m.href=R+'NexAi-Setup.exe';m.textContent='⬇ Get NexAi for Windows'}
+else if(/Linux/.test(ua)){m.href=R+'NexAi-linux-amd64.deb';m.textContent='⬇ Get NexAi for Linux'}
 </script>
 </body>
 </html>

@@ -74,18 +74,84 @@ jobs:
           echo "$TEXT" | grep -qi "hello" || { echo "speech recognition check failed"; cat nexus.log; exit 1; }
           kill $PID || true
 
-      - name: Package
+      - name: Install Inno Setup (Windows installer builder)
+        if: matrix.name == 'windows'
+        run: choco install innosetup -y --no-progress
+
+      - name: Package and make the installers
         shell: bash
+        env:
+          MSYS_NO_PATHCONV: "1"
         run: |
           mkdir -p out
-          if [ "${{ matrix.name }}" = "macos" ]; then
-            ditto -c -k --keepParent dist/NexAi.app "out/NexAi-macos-${{ matrix.arch }}.zip"
-          elif [ "${{ matrix.name }}" = "windows" ]; then
-            cp dist/NexAi.exe out/NexAi.exe
-          else
-            tar -czf "out/NexAi-linux-${{ matrix.arch }}.tar.gz" -C dist NexAi
-          fi
+          VER="${TAG#v}"
+          case "${{ matrix.name }}" in
+            macos)
+              ditto -c -k --keepParent dist/NexAi.app "out/NexAi-macos-${{ matrix.arch }}.zip"
+              bash installer/macos/build-dmg.sh "${{ matrix.arch }}" ;;
+            windows)
+              cp dist/NexAi.exe out/NexAi.exe
+              "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$VER" installer/windows/nexai.iss
+              cp dist/NexAi-Setup.exe out/NexAi-Setup.exe ;;
+            linux)
+              tar -czf "out/NexAi-linux-${{ matrix.arch }}.tar.gz" -C dist NexAi
+              DEB=amd64; [ "${{ matrix.arch }}" = "arm64" ] && DEB=arm64
+              bash installer/linux/build-deb.sh "$DEB" "$VER" ;;
+          esac
           ls -lh out
+
+      - name: Test the Linux package (install, run, remove)
+        if: matrix.name == 'linux'
+        shell: bash
+        env:
+          NEXUS_HEADLESS: "1"
+        run: |
+          sudo dpkg -i out/NexAi-linux-*.deb
+          test -x /usr/bin/nexai && test -f /usr/share/applications/nexai.desktop && test -f /usr/share/icons/hicolor/512x512/apps/nexai.png
+          nexai --no-browser > deb.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8765/auth/providers && break; sleep 2; done; echo
+          curl -sf http://127.0.0.1:8765/auth/providers | grep -q '"github": *true'
+          pkill -f /opt/nexai/NexAi || true
+          sudo dpkg -r nexai
+          test ! -e /opt/nexai/NexAi && echo "PASS: .deb installs, runs and removes cleanly"
+
+      - name: Test the Windows installer (silent install, run, uninstall)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        env:
+          NEXUS_HEADLESS: "1"
+        run: |
+          $dir = "C:\NexAiTest"
+          Start-Process -FilePath "out\NexAi-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait
+          if (-not (Test-Path "$dir\NexAi.exe")) { throw "installer did not install NexAi.exe" }
+          if (-not (Test-Path "$dir\unins000.exe")) { throw "installer did not write an uninstaller" }
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "NexAi.lnk" -ErrorAction SilentlyContinue
+          if (-not $lnk) { throw "no Start menu shortcut" }
+          $p = Start-Process "$dir\NexAi.exe" -ArgumentList "--no-browser" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 60 -and -not $ok; $i++) { Start-Sleep 2; try { $ok = (Invoke-WebRequest http://127.0.0.1:8765/auth/providers -UseBasicParsing -TimeoutSec 3).Content -match '"github": *true' } catch {} }
+          if (-not $ok) { throw "installed app did not start" }
+          Stop-Process -Id $p.Id -Force; Get-Process NexAi -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process -FilePath "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
+          Start-Sleep 3
+          if (Test-Path "$dir\NexAi.exe") { throw "uninstall left NexAi.exe behind" }
+          Write-Host "PASS: Windows installer installs, runs and uninstalls cleanly"
+
+      - name: Test the macOS disk image (open it, check the layout, run the app from it)
+        if: matrix.name == 'macos'
+        shell: bash
+        env:
+          NEXUS_HEADLESS: "1"
+        run: |
+          hdiutil attach out/NexAi-macos-${{ matrix.arch }}.dmg -nobrowse -mountpoint /Volumes/NexAi
+          test -d /Volumes/NexAi/NexAi.app && test -L /Volumes/NexAi/Applications
+          /Volumes/NexAi/NexAi.app/Contents/MacOS/NexAi --no-browser > dmg.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8765/auth/providers && break; sleep 2; done; echo
+          curl -sf http://127.0.0.1:8765/auth/providers | grep -q '"github": *true'
+          kill $PID || true
+          hdiutil detach /Volumes/NexAi -force
+          echo "PASS: disk image has the app and the Applications link, and the app runs from it"
 
       - name: Attach to the release
         shell: bash
