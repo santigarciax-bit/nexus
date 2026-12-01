@@ -34,6 +34,7 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -78,6 +79,36 @@ jobs:
         if: matrix.name == 'windows'
         run: choco install innosetup -y --no-progress
 
+      # ---- Windows code signing with SignPath (free for open source). Skipped until the
+      # SIGNPATH_API_TOKEN secret and SIGNPATH_ORG_ID variable exist. See docs/SIGNING.md.
+      - name: Sign NexAi.exe (upload)
+        if: matrix.name == 'windows' && env.SIGNPATH_API_TOKEN != ''
+        id: up_exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-exe
+          path: dist/NexAi.exe
+
+      - name: Sign NexAi.exe (SignPath)
+        if: matrix.name == 'windows' && env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORG_ID }}
+          project-slug: nexai
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.up_exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-exe
+
+      - name: Use the signed NexAi.exe
+        if: matrix.name == 'windows' && env.SIGNPATH_API_TOKEN != ''
+        shell: bash
+        run: |
+          cp signed-exe/NexAi.exe dist/NexAi.exe
+          powershell -Command "if ((Get-AuthenticodeSignature dist/NexAi.exe).Status -ne 'Valid') { throw 'NexAi.exe signature is not valid' }; 'NexAi.exe is signed'"
+
       - name: Package and make the installers
         shell: bash
         env:
@@ -99,6 +130,34 @@ jobs:
               bash installer/linux/build-deb.sh "$DEB" "$VER" ;;
           esac
           ls -lh out
+
+      - name: Sign NexAi-Setup.exe (upload)
+        if: matrix.name == 'windows' && env.SIGNPATH_API_TOKEN != ''
+        id: up_setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-setup
+          path: out/NexAi-Setup.exe
+
+      - name: Sign NexAi-Setup.exe (SignPath)
+        if: matrix.name == 'windows' && env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORG_ID }}
+          project-slug: nexai
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
+          artifact-configuration-slug: setup
+          github-artifact-id: ${{ steps.up_setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-setup
+
+      - name: Use the signed installer
+        if: matrix.name == 'windows' && env.SIGNPATH_API_TOKEN != ''
+        shell: bash
+        run: |
+          cp signed-setup/NexAi-Setup.exe out/NexAi-Setup.exe
+          powershell -Command "if ((Get-AuthenticodeSignature out/NexAi-Setup.exe).Status -ne 'Valid') { throw 'installer signature is not valid' }; 'NexAi-Setup.exe is signed'"
 
       - name: Test the Linux package (install, run, remove)
         if: matrix.name == 'linux'
