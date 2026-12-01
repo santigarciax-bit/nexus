@@ -32,7 +32,9 @@ const say = t => { document.getElementById("m").textContent = t; };
     if (!["google", "apple", "microsoft", "facebook"].includes(provider)) return say("Unknown sign-in method.");
     sessionStorage.setItem("nx_signin_return", q.get("return") === "nexus" ? "nexus" : "web");
     const seg = provider === "google" ? "" : "/" + provider;
-    location.replace(SITE + "/api/apps/auth" + seg + "/login?app_id=" + APP + "&from_url=" + encodeURIComponent(here));
+    const to = q.get("return") === "nexus" ? "nexus" : (location.hostname === "127.0.0.1" || location.hostname === "localhost" ? "local" : "web");
+    // the website only sends sign-ins back to its own pages, so go via its /app-signin page, which passes the token on
+    location.replace(SITE + "/api/apps/auth" + seg + "/login?app_id=" + APP + "&from_url=" + encodeURIComponent(SITE + "/app-signin?to=" + to));
     return;
   }
   history.replaceState(null, "", here);           // 2. back with a token: take it out of the address bar
